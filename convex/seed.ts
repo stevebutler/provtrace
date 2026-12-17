@@ -7,11 +7,7 @@ import {
 
 /**
  * Idempotent internal seed for the canonical public PyLedger showcase (REQ-002).
- *
- * Intentionally exposed as an internalMutation (never callable directly by
- * unauthenticated browser clients). Run via:
- *   npx convex run seed:seedPyLedgerShowcase
- * An admin-authorized public wrapper will be layered on in PR #3 once Convex Auth lands.
+ * Run via `npx convex run seed:seedPyLedgerShowcase`.
  */
 export const seedPyLedgerShowcase = internalMutation({
   args: {},

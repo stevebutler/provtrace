@@ -6,6 +6,7 @@ This file defines the working agreement between the human maintainer and AI codi
 
 - **Never commit or push directly to `main`.** All changes happen on short-lived feature branches (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`).
 - **Keep PRs small and reviewable.** Target under ~400 changed lines of handwritten code per PR; split larger milestones into vertical slices.
+- **Concise, present-tense code comments:** Keep code comments brief and describe current behavior only—avoid forward-looking roadmap or PR references that duplicate or drift from docs and GitHub issues.
 - **Spec-first traceability (Dogfooding):**
   - Core product requirements live in `docs/requirements.adoc` as `[[REQ-NNN]]` sections.
   - Every PR and commit message MUST reference the implementing `REQ-NNN` code(s) and/or GitHub Issue (`#N`).

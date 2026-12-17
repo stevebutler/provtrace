@@ -9,14 +9,8 @@ import type {
 export const PYLEDGER_SHOWCASE_SLUG = "pyledger-showcase";
 
 /**
- * Extended PyLedger public showcase dataset (REQ-002).
- *
- * Covers three releases to exercise governance rules GOV-001 through GOV-006:
- * - v1.0.0: Clean end-to-end baseline deployed to staging, prod-tenant-a, and prod-tenant-b.
- * - v1.0.1: Emergency hotfix with untracked commit, self-reviewed PR #11,
- *           late verification (after prod deploy), and missing QA approval.
- * - v1.1.0-rc1: AI-authored PR #12 (bot:ai-coder acting on behalf of Bob, approved by Bob),
- *               unimplemented REQ-004, and staging-only deployment.
+ * Extended PyLedger public showcase dataset (REQ-002):
+ * v1.0.0 (clean baseline), v1.0.1 (hotfix shortcuts), and v1.1.0-rc1 (AI-authored PR, staging deploy).
  */
 export function buildPyLedgerShowcaseSeed(): SeedWorkspaceBundle {
   const agents: SeedAgent[] = [
@@ -493,7 +487,7 @@ export function buildPyLedgerShowcaseSeed(): SeedWorkspaceBundle {
       attributes: {},
     },
 
-    // Commit -> Issue / Requirement usage (c3hot99 intentionally omitted for GOV-001)
+    // Commit -> Issue / Requirement usage (c3hot99 intentionally untracked)
     {
       relationType: "used",
       subjectId: "activity:commit:c1a2b30",
@@ -910,10 +904,7 @@ export function buildPyLedgerShowcaseSeed(): SeedWorkspaceBundle {
   };
 }
 
-/**
- * Validates referential and structural integrity of any seed bundle so broken
- * node IDs or duplicate keys fail fast in unit tests before touching Convex.
- */
+/** Returns referential or duplicate-key integrity errors for a seed bundle. */
 export function validateSeedBundle(bundle: SeedWorkspaceBundle): string[] {
   const errors: string[] = [];
   const allNodeIds = new Set<string>();

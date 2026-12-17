@@ -1,10 +1,7 @@
 import { query } from "./_generated/server";
 import { PYLEDGER_SHOWCASE_SLUG } from "./lib/pyledgerSeed";
 
-/**
- * Strictly read-only public query returning the canonical PyLedger showcase workspace.
- * Never returns private user workspaces or feedback (REQ-001, REQ-004).
- */
+/** Read-only public query returning the canonical PyLedger showcase workspace (REQ-001). */
 export const getShowcaseWorkspace = query({
   args: {},
   handler: async (ctx) => {
@@ -27,10 +24,7 @@ export const getShowcaseWorkspace = query({
   },
 });
 
-/**
- * Strictly read-only public query returning the complete W3C PROV graph for the
- * canonical PyLedger showcase workspace (REQ-001, REQ-002).
- */
+/** Read-only public query returning the W3C PROV graph for the showcase workspace (REQ-001, REQ-002). */
 export const getShowcaseGraph = query({
   args: {},
   handler: async (ctx) => {

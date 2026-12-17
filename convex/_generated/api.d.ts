@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as lib_provTypes from "../lib/provTypes.js";
+import type * as lib_pyledgerSeed from "../lib/pyledgerSeed.js";
 import type * as seed from "../seed.js";
 import type * as showcase from "../showcase.js";
 
@@ -16,21 +18,38 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
-import { anyApi, componentsGeneric } from "convex/server";
 
-const fullApi: ApiFromModules<{
+declare const fullApi: ApiFromModules<{
+  "lib/provTypes": typeof lib_provTypes;
+  "lib/pyledgerSeed": typeof lib_pyledgerSeed;
   seed: typeof seed;
   showcase: typeof showcase;
-}> = anyApi as any;
+}>;
 
-export const api: FilterApi<
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
   typeof fullApi,
   FunctionReference<any, "public">
-> = anyApi as any;
+>;
 
-export const internal: FilterApi<
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
   typeof fullApi,
   FunctionReference<any, "internal">
-> = anyApi as any;
+>;
 
-export const components = componentsGeneric() as unknown as {};
+export declare const components: {};

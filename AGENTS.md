@@ -1,0 +1,39 @@
+# AGENTS.md — ProvTrace Development Contract
+
+This file defines the working agreement between the human maintainer and AI coding agents contributing to ProvTrace.
+
+## 1. Human–AI Workflow (Level 1: Branch-per-Slice PRs)
+
+- **Never commit or push directly to `main`.** All changes happen on short-lived feature branches (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`).
+- **Keep PRs small and reviewable.** Target under ~400 changed lines of handwritten code per PR; split larger milestones into vertical slices.
+- **Spec-first traceability (Dogfooding):**
+  - Core product requirements live in `docs/requirements.adoc` as `[[REQ-NNN]]` sections.
+  - Every PR and commit message MUST reference the implementing `REQ-NNN` code(s) and/or GitHub Issue (`#N`).
+  - Update `docs/requirements.adoc` in the same PR whenever behavior or data contracts change.
+- **Explicit AI provenance:**
+  - Include a brief **AI Involvement & Verification** section in every PR description noting which parts were agent-authored and the exact verification commands run.
+  - The human owner reviews, approves, and merges every PR into `main`.
+
+## 2. Architecture & Hosting Invariants
+
+- **Frontend:** React + Vite + TypeScript + Tailwind CSS + React Flow (`@xyflow/react`) + ELK (`elkjs`), deployed statically to GitHub Pages.
+  - Keep Vite `base` configurable via `VITE_BASE_PATH` (defaulting to `/`) so local dev and GitHub Pages subpaths (`/<repo>/`) both work cleanly.
+  - Use hash or tab-based client navigation—never rely on server-side path rewrites.
+  - Never commit secrets or OAuth client secrets to frontend code or `.env` files.
+- **Backend:** Convex (`convex/`) with `@convex-dev/auth` (GitHub OAuth).
+  - Keep the declarative governance rule evaluator pure and deterministic in TypeScript (`convex/lib/ruleEngine.ts`) so it executes both reactively inside Convex queries and offline under Vitest unit tests.
+
+## 3. Convex Security & Data Guardrails
+
+- **Never trust the client.** Every Convex `mutation` (and any non-public `query`) MUST check `getAuthUserId(ctx)`.
+- **Public showcase protection:** The canonical PyLedger showcase workspace (`isPublicShowcase: true`) is strictly **read-only** for anonymous and regular signed-in users. Only admin users (`ADMIN_EMAILS`) may modify or re-seed it.
+- **User isolation & caps:** User-created data (`feedback`, and later private sandboxes) MUST enforce `doc.ownerId === userId`, validate maximum string/item sizes, and apply `@convex-dev/rate-limiter`.
+- **Auth mode switch:** Support `AUTH_MODE` (`"allowlist"` | `"open"`) so the owner can launch privately and open self-signup via Convex Dashboard environment variables without code changes.
+
+## 4. Mandatory Verification Gate Before Marking a PR Ready
+
+Before opening or updating a PR for human review, the agent MUST run and report results for:
+
+1. `npm run typecheck`
+2. `npm test`
+3. `npm run build`

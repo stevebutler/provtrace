@@ -1,0 +1,87 @@
+= ProvTrace Product Requirements Specification
+Stephen Butler
+v0.1, 2026-12-17
+:toc:
+:toclevels: 2
+
+== Overview
+
+ProvTrace is an interactive, multi-user software provenance and risk-based governance platform built on **W3C PROV**, **Convex**, and **React Flow**.
+It replaces opaque, manual release-gate checklists across disconnected tools with a live provenance graph, explainable declarative governance rules, and review-by-exception—aligning with modern risk-based assurance expectations (FDA CSA, GAMP 5 2nd Edition, EU Annex 11).
+
+This specification is dogfooded: pull requests and commits in this repository reference the `REQ-NNN` identifiers below so ProvTrace can eventually audit its own development history.
+
+[[REQ-001]]
+== REQ-001: W3C PROV Graph Storage in Convex
+*Status*: Approved | *Priority*: High | *Milestone*: 1
+
+The backend MUST store provenance records in Convex scoped by `workspaceId` using W3C PROV primitives:
+
+* `provEntities` (`Issue`, `Bug`, `Requirement`, `PullRequest`, `ReleaseCandidate`, `VerificationEvidence`, `Environment`)
+* `provActivities` (`IssueReport`, `IssueResolution`, `SpecAuthoring`, `CommitActivity`, `PullRequestReview`, `FormalVerification`, `ReleaseApproval`, `DeploymentActivity`)
+* `provAgents` (`Person`, `SoftwareAgent`)
+* `provRelations` (`wasDerivedFrom`, `wasRevisionOf`, `hadMember`, `wasGeneratedBy`, `wasInvalidatedBy`, `used`, `wasAttributedTo`, `wasAssociatedWith`, `wasInformedBy`, `actedOnBehalfOf`)
+
+`actedOnBehalfOf` relations MUST support an optional `activityId` attribute so multi-hop AI and human delegations can be scoped to specific activities rather than assuming permanent global delegation.
+
+[[REQ-002]]
+== REQ-002: Extended PyLedger Public Showcase Seed
+*Status*: Approved | *Priority*: High | *Milestone*: 1
+
+The system MUST provide an idempotent, admin-only seed operation populating a canonical read-only PyLedger showcase workspace (`isPublicShowcase: true`) containing three releases:
+
+* `v1.0.0` (Clean baseline): complete requirement → issue → PR (independent review) → formal verification (PASS) → QA release approval → `staging`, `prod-tenant-a`, and `prod-tenant-b` deployments.
+* `v1.0.1` (Emergency hotfix): linked via `wasRevisionOf` to `v1.0.0`, containing an untracked commit, a self-reviewed PR, a production deployment executed before formal verification finished, and a missing QA approval.
+* `v1.1.0-rc1` (AI velocity & spec gap): containing an AI-authored PR (`bot:ai-coder` `actedOnBehalfOf` Bob) approved only by Bob, an unimplemented requirement (`REQ-004`), and a staging-only deployment.
+
+[[REQ-003]]
+== REQ-003: Declarative 5-Block Governance Rule Engine
+*Status*: Approved | *Priority*: High | *Milestone*: 1
+
+Governance rules MUST be stored as versioned declarative documents (`draft` | `active` | `disabled`) in Convex and evaluated deterministically by a pure TypeScript engine supporting five reusable PROV check blocks:
+
+1. `direct_relation` — direct `prov:*` edge count/target type check.
+2. `lineage_reaches` — transitive upstream/downstream path reachability with attribute filters.
+3. `segregation_of_duties` — distinct actor roles with an optional `followDelegation` (`actedOnBehalfOf`) toggle catching both Git identity aliases and AI-delegated self-reviews.
+4. `actor_role_required` — verifies an associated activity was performed by an agent holding a required role (e.g., `QA`).
+5. `temporal_order` — verifies an upstream activity completed before the target activity started.
+
+The seeded showcase MUST include rules `GOV-001` through `GOV-006` yielding exact, unit-tested findings across `v1.0.0` (0 findings), `v1.0.1` (4 findings), and `v1.1.0-rc1` (2 findings).
+
+[[REQ-004]]
+== REQ-004: Public Read-Only Showcase & Safe OAuth Login
+*Status*: Approved | *Priority*: High | *Milestone*: 1
+
+Anonymous visitors MUST be able to browse the canonical PyLedger showcase in read-only mode without signing in.
+User authentication MUST use Convex Auth (`@convex-dev/auth`) with GitHub OAuth, configured for GitHub Pages subpath redirects (`SITE_URL` + subpath-safe `redirect` callback).
+The backend MUST enforce `AUTH_MODE` (`allowlist` | `open`) and `ADMIN_EMAILS` server-side, rejecting all unauthenticated or unauthorized writes.
+
+[[REQ-005]]
+== REQ-005: Rate-Limited Authenticated Feedback
+*Status*: Approved | *Priority*: Medium | *Milestone*: 1
+
+Signed-in users MUST be able to submit bounded feedback notes (`category`, `message` <= 2,000 chars) protected by server-side rate limiting.
+Regular users may view only their own submitted feedback; only Admin users (`ADMIN_EMAILS`) may view all submitted feedback.
+
+[[REQ-006]]
+== REQ-006: Interactive React Flow + ELK Provenance Graph
+*Status*: Approved | *Priority*: High | *Milestone*: 1
+
+The web UI MUST render the W3C PROV graph using React Flow (`@xyflow/react`) with automated ELK (`elkjs`) layout so edges route cleanly around nodes.
+Nodes MUST visually distinguish W3C PROV classes (Entity, Activity, Agent), edges MUST be first-class interactive elements (hover/click highlights and metadata popovers), and users MUST be able to toggle between 1-Hop neighborhood and Full Lineage views via node selection and popup actions.
+
+[[REQ-007]]
+== REQ-007: Release Gate & Requirements Traceability Views
+*Status*: Approved | *Priority*: High | *Milestone*: 1
+
+The web UI MUST provide:
+
+* A **Release Gate & Findings** view driven live by active governance rules, where clicking any finding navigates directly to and focuses the offending node in the provenance graph.
+* A **Requirements Traceability Matrix** summarizing each `Requirement` from specification through issues, PRs, commits, verification, and compliance status.
+
+[[REQ-008]]
+== REQ-008: Static GitHub Pages Deployment & PR Verification CI
+*Status*: Approved | *Priority*: High | *Milestone*: 1
+
+The frontend MUST build as a static bundle via Vite with a configurable `VITE_BASE_PATH` supporting GitHub Pages project subpaths (`/<repo>/`) and hash/tab navigation without server-side rewrites.
+GitHub Actions workflows MUST run `typecheck`, `test`, and `build` on every pull request and deploy the static frontend to GitHub Pages on merges to `main`.

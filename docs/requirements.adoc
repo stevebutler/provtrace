@@ -53,8 +53,8 @@ The seeded showcase MUST include rules `GOV-001` through `GOV-006` yielding exac
 *Status*: Approved | *Priority*: High | *Milestone*: 1
 
 Anonymous visitors MUST be able to browse the canonical PyLedger showcase in read-only mode without signing in.
-User authentication MUST use Convex Auth (`@convex-dev/auth`) with GitHub OAuth, configured for GitHub Pages subpath redirects (`SITE_URL` + subpath-safe `redirect` callback).
-The backend MUST enforce `AUTH_MODE` (`allowlist` | `open`) and `ADMIN_EMAILS` server-side, rejecting all unauthenticated or unauthorized writes.
+User authentication MUST use Convex Auth (`@convex-dev/auth` 2.x) with GitHub OAuth mounted at `/oauth/github/callback` and `allowedRedirectOrigins` derived from `SITE_URL` so both localhost and GitHub Pages origins return safely.
+The backend MUST enforce `AUTH_MODE` (`allowlist` | `open`), `ALLOWED_EMAILS`, and `ADMIN_EMAILS` server-side using verified emails, rejecting all unauthenticated or unauthorized writes.
 
 [[REQ-005]]
 == REQ-005: Rate-Limited Authenticated Feedback

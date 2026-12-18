@@ -12,6 +12,7 @@ dist-ssr/
 
 # Convex local generated/temp state
 .convex/
+CLAUDE.md
 
 # Editor & OS files
 .DS_Store

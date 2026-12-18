@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AuthControls } from "./components/AuthControls";
 import { FeedbackPanel } from "./components/FeedbackPanel";
+import { ProvenanceGraphView } from "./components/ProvenanceGraphView";
 
 export type TabId = "graph" | "gate" | "traceability" | "feedback";
 
@@ -62,7 +63,7 @@ export function App({ convexConfigured = false }: AppProps) {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400 font-bold text-sm border border-sky-500/30">
               PT
@@ -84,7 +85,7 @@ export function App({ convexConfigured = false }: AppProps) {
 
         <nav
           aria-label="Primary sections"
-          className="mx-auto max-w-6xl px-4 flex gap-1 overflow-x-auto"
+          className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto"
           role="tablist"
         >
           {TABS.map((tab) => {
@@ -109,29 +110,35 @@ export function App({ convexConfigured = false }: AppProps) {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl w-full flex-1 px-4 py-8">
-        <section
-          role="tabpanel"
-          aria-label={current.label}
-          className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-100">{current.label}</h2>
-            <span className="font-mono text-xs px-2 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-300">
-              {current.req}
-            </span>
-          </div>
-          <p className="text-sm text-slate-300 leading-relaxed">{current.summary}</p>
-          {activeTab === "feedback" &&
-            (convexConfigured ? (
-              <FeedbackPanel />
-            ) : (
-              <p className="text-xs text-slate-400">
-                Set <code className="font-mono text-slate-300">VITE_CONVEX_URL</code> to connect
-                GitHub OAuth and live feedback submission.
-              </p>
-            ))}
-        </section>
+      <main className="mx-auto max-w-7xl w-full flex-1 px-4 py-6">
+        {activeTab === "graph" ? (
+          <section role="tabpanel" aria-label={current.label}>
+            <ProvenanceGraphView convexConfigured={convexConfigured} />
+          </section>
+        ) : (
+          <section
+            role="tabpanel"
+            aria-label={current.label}
+            className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-slate-100">{current.label}</h2>
+              <span className="font-mono text-xs px-2 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-300">
+                {current.req}
+              </span>
+            </div>
+            <p className="text-sm text-slate-300 leading-relaxed">{current.summary}</p>
+            {activeTab === "feedback" &&
+              (convexConfigured ? (
+                <FeedbackPanel />
+              ) : (
+                <p className="text-xs text-slate-400">
+                  Set <code className="font-mono text-slate-300">VITE_CONVEX_URL</code> to connect
+                  GitHub OAuth and live feedback submission.
+                </p>
+              ))}
+          </section>
+        )}
       </main>
     </div>
   );

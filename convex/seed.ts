@@ -3,6 +3,7 @@ import { ConvexError } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import { env, internalMutation, mutation } from "./_generated/server";
 import { isAdminEmail } from "./lib/authPolicy";
+import { buildDefaultGovernanceRules } from "./lib/defaultRules";
 import {
   buildPyLedgerShowcaseSeed,
   PYLEDGER_SHOWCASE_SLUG,
@@ -54,6 +55,12 @@ async function runSeedPyLedgerShowcase(ctx: MutationCtx) {
       .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId!))
       .collect();
     for (const doc of oldRelations) await ctx.db.delete("provRelations", doc._id);
+
+    const oldRules = await ctx.db
+      .query("governanceRules")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId!))
+      .collect();
+    for (const doc of oldRules) await ctx.db.delete("governanceRules", doc._id);
   } else {
     workspaceId = await ctx.db.insert("workspaces", {
       slug: bundle.workspace.slug,
@@ -77,6 +84,14 @@ async function runSeedPyLedgerShowcase(ctx: MutationCtx) {
   for (const relation of bundle.relations) {
     await ctx.db.insert("provRelations", { workspaceId, ...relation });
   }
+  const defaultRules = buildDefaultGovernanceRules();
+  for (const rule of defaultRules) {
+    await ctx.db.insert("governanceRules", {
+      workspaceId,
+      ...rule,
+      updatedAt: now,
+    });
+  }
 
   return {
     workspaceId,
@@ -86,6 +101,7 @@ async function runSeedPyLedgerShowcase(ctx: MutationCtx) {
       activities: bundle.activities.length,
       agents: bundle.agents.length,
       relations: bundle.relations.length,
+      rules: defaultRules.length,
     },
   };
 }

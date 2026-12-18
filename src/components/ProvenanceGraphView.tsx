@@ -31,6 +31,7 @@ import {
 } from "../graph/provGraphModel";
 import { ProvInspector } from "../graph/ProvInspector";
 import { PROV_NODE_TYPES } from "../graph/ProvNodes";
+import type { GraphInspectTarget } from "../lib/showcaseData";
 
 const PRESETS: ReadonlyArray<{ id: GraphFilterPreset; label: string }> = [
   { id: "all", label: "All Releases" },
@@ -51,7 +52,7 @@ interface GraphCanvasProps {
   rawGraph: RawProvGraphData;
   findings: ReadonlyArray<GovernanceFinding>;
   dataSourceLabel: string;
-  initialSelectedNodeId?: string | null;
+  inspectTarget?: GraphInspectTarget | null;
 }
 
 function nodeTypeKey(kind: UnifiedProvNode["kind"]): "provEntity" | "provActivity" | "provAgent" {
@@ -64,17 +65,32 @@ function ProvenanceGraphCanvas({
   rawGraph,
   findings,
   dataSourceLabel,
-  initialSelectedNodeId = null,
+  inspectTarget = null,
 }: GraphCanvasProps) {
-  const [preset, setPreset] = useState<GraphFilterPreset>("v1.0.1");
-  const [focusMode, setFocusMode] = useState<GraphFocusMode>("all");
-  const [focusNodeId, setFocusNodeId] = useState<string | null>(initialSelectedNodeId);
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(initialSelectedNodeId);
+  const [preset, setPreset] = useState<GraphFilterPreset>(inspectTarget?.preset ?? "v1.0.1");
+  const [focusMode, setFocusMode] = useState<GraphFocusMode>(inspectTarget?.focusMode ?? "all");
+  const [focusNodeId, setFocusNodeId] = useState<string | null>(
+    inspectTarget && inspectTarget.focusMode !== "all" ? inspectTarget.nodeId : null,
+  );
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
+    inspectTarget?.nodeId ?? null,
+  );
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [positions, setPositions] = useState<Map<string, { x: number; y: number }>>(
     () => new Map(),
   );
+
+  // Sync external jump-to-graph requests (e.g., from Release Gate findings or Traceability Matrix)
+  useEffect(() => {
+    if (!inspectTarget) return;
+    setPreset(inspectTarget.preset ?? "all");
+    setSelectedNodeId(inspectTarget.nodeId);
+    setSelectedEdgeId(null);
+    setFocusNodeId(inspectTarget.focusMode === "all" ? null : inspectTarget.nodeId);
+    setFocusMode(inspectTarget.focusMode);
+    setContextMenu(null);
+  }, [inspectTarget]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const { fitView } = useReactFlow();
@@ -438,7 +454,11 @@ function ProvenanceGraphCanvas({
   );
 }
 
-function ConvexProvenanceGraph({ initialSelectedNodeId }: { initialSelectedNodeId?: string | null }) {
+function ConvexProvenanceGraph({
+  inspectTarget,
+}: {
+  inspectTarget?: GraphInspectTarget | null;
+}) {
   const graph = useQuery(api.showcase.getShowcaseGraph);
   const evaluation = useQuery(api.governance.evaluateShowcase);
 
@@ -459,7 +479,7 @@ function ConvexProvenanceGraph({ initialSelectedNodeId }: { initialSelectedNodeI
           rawGraph={fallbackSeed}
           findings={fallbackEval.findings}
           dataSourceLabel="Local Seed (Run seedPyLedgerShowcase in Convex)"
-          initialSelectedNodeId={initialSelectedNodeId}
+          inspectTarget={inspectTarget}
         />
       </ReactFlowProvider>
     );
@@ -471,13 +491,17 @@ function ConvexProvenanceGraph({ initialSelectedNodeId }: { initialSelectedNodeI
         rawGraph={graph}
         findings={evaluation?.findings ?? []}
         dataSourceLabel="Live Convex"
-        initialSelectedNodeId={initialSelectedNodeId}
+        inspectTarget={inspectTarget}
       />
     </ReactFlowProvider>
   );
 }
 
-function StaticProvenanceGraph({ initialSelectedNodeId }: { initialSelectedNodeId?: string | null }) {
+function StaticProvenanceGraph({
+  inspectTarget,
+}: {
+  inspectTarget?: GraphInspectTarget | null;
+}) {
   const { seed, findings } = useMemo(() => {
     const built = buildPyLedgerShowcaseSeed();
     const evaluated = evaluateGovernanceRules(built, buildDefaultGovernanceRules());
@@ -490,7 +514,7 @@ function StaticProvenanceGraph({ initialSelectedNodeId }: { initialSelectedNodeI
         rawGraph={seed}
         findings={findings}
         dataSourceLabel="Static Demo Data"
-        initialSelectedNodeId={initialSelectedNodeId}
+        inspectTarget={inspectTarget}
       />
     </ReactFlowProvider>
   );
@@ -498,16 +522,16 @@ function StaticProvenanceGraph({ initialSelectedNodeId }: { initialSelectedNodeI
 
 export interface ProvenanceGraphViewProps {
   convexConfigured: boolean;
-  initialSelectedNodeId?: string | null;
+  inspectTarget?: GraphInspectTarget | null;
 }
 
 export function ProvenanceGraphView({
   convexConfigured,
-  initialSelectedNodeId = null,
+  inspectTarget = null,
 }: ProvenanceGraphViewProps) {
   return convexConfigured ? (
-    <ConvexProvenanceGraph initialSelectedNodeId={initialSelectedNodeId} />
+    <ConvexProvenanceGraph inspectTarget={inspectTarget} />
   ) : (
-    <StaticProvenanceGraph initialSelectedNodeId={initialSelectedNodeId} />
+    <StaticProvenanceGraph inspectTarget={inspectTarget} />
   );
 }

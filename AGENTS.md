@@ -6,6 +6,7 @@ This file defines the working agreement between the human maintainer and AI codi
 
 - **Never commit or push directly to `main`.** All changes happen on short-lived feature branches (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`).
 - **Keep PRs small and reviewable.** Target under ~400 changed lines of handwritten code per PR; split larger milestones into vertical slices.
+- **Concise, present-tense code comments:** Keep code comments brief and describe current behavior only—avoid forward-looking roadmap or PR references that duplicate or drift from docs and GitHub issues.
 - **Spec-first traceability (Dogfooding):**
   - Core product requirements live in `docs/requirements.adoc` as `[[REQ-NNN]]` sections.
   - Every PR and commit message MUST reference the implementing `REQ-NNN` code(s) and/or GitHub Issue (`#N`).
@@ -37,3 +38,24 @@ Before opening or updating a PR for human review, the agent MUST run and report 
 1. `npm run typecheck`
 2. `npm test`
 3. `npm run build`
+
+<!-- BEGIN:convex-agent-rules -->
+
+## This is NOT the Convex you know
+
+<!-- prettier-ignore -->
+This version of Convex may differ from your training data: APIs, conventions and
+recommended components may all have changed. Before writing any Convex code,
+read `node_modules/convex/docs/what-to-use-when.md` first, then the relevant
+guide in `node_modules/convex/docs/`. They match the installed version.
+
+<!-- prettier-ignore -->
+If your user has no Convex account, `npx convex dev` runs a backend on this
+machine only. To put the app online without an account, follow
+`node_modules/convex/docs/auth.md`.
+
+`npx convex dev` adds this block back if it's removed, so commit it with your
+work.
+
+<!-- To turn this off, run npx convex ai-files disable. -->
+<!-- END:convex-agent-rules -->

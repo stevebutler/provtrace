@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { AuthControls } from "./components/AuthControls";
+import { FeedbackPanel } from "./components/FeedbackPanel";
 
 export type TabId = "graph" | "gate" | "traceability" | "feedback";
 
@@ -35,7 +37,11 @@ function tabFromHash(hash: string): TabId {
   return match ? match.id : "graph";
 }
 
-export function App() {
+export interface AppProps {
+  convexConfigured?: boolean;
+}
+
+export function App({ convexConfigured = false }: AppProps) {
   const [activeTab, setActiveTab] = useState<TabId>(() => tabFromHash(window.location.hash));
 
   useEffect(() => {
@@ -67,9 +73,13 @@ export function App() {
             </div>
           </div>
 
-          <span className="text-xs px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 font-medium">
-            Public Showcase · Read-Only
-          </span>
+          {convexConfigured ? (
+            <AuthControls />
+          ) : (
+            <span className="text-xs px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 font-medium">
+              Public Showcase · Read-Only
+            </span>
+          )}
         </div>
 
         <nav
@@ -103,7 +113,7 @@ export function App() {
         <section
           role="tabpanel"
           aria-label={current.label}
-          className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-3"
+          className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-slate-100">{current.label}</h2>
@@ -112,9 +122,15 @@ export function App() {
             </span>
           </div>
           <p className="text-sm text-slate-300 leading-relaxed">{current.summary}</p>
-          <p className="text-xs text-slate-500">
-            Milestone 1 bootstrap shell (PR #1). Convex backend, PyLedger seed, rule engine, and React Flow graph arrive in PRs #2–#6.
-          </p>
+          {activeTab === "feedback" &&
+            (convexConfigured ? (
+              <FeedbackPanel />
+            ) : (
+              <p className="text-xs text-slate-400">
+                Set <code className="font-mono text-slate-300">VITE_CONVEX_URL</code> to connect
+                GitHub OAuth and live feedback submission.
+              </p>
+            ))}
         </section>
       </main>
     </div>

@@ -8,10 +8,14 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
+import type * as feedback from "../feedback.js";
+import type * as lib_authPolicy from "../lib/authPolicy.js";
 import type * as lib_provTypes from "../lib/provTypes.js";
 import type * as lib_pyledgerSeed from "../lib/pyledgerSeed.js";
 import type * as seed from "../seed.js";
 import type * as showcase from "../showcase.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -20,10 +24,14 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
+  feedback: typeof feedback;
+  "lib/authPolicy": typeof lib_authPolicy;
   "lib/provTypes": typeof lib_provTypes;
   "lib/pyledgerSeed": typeof lib_pyledgerSeed;
   seed: typeof seed;
   showcase: typeof showcase;
+  users: typeof users;
 }>;
 
 /**
@@ -52,4 +60,8 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authGithub: import("@convex-dev/auth/components/github/_generated/component.js").ComponentApi<"authGithub">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};

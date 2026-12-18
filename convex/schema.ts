@@ -12,12 +12,22 @@ import {
 } from "./lib/provTypes";
 
 export default defineSchema({
+  users: defineTable({
+    githubLogin: v.string(),
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    emailVerified: v.boolean(),
+    avatarUrl: v.optional(v.string()),
+    createdAt: v.string(),
+    lastSignedInAt: v.string(),
+  }).index("by_email", ["email"]),
+
   workspaces: defineTable({
     slug: v.string(),
     name: v.string(),
     description: v.optional(v.string()),
     isPublicShowcase: v.boolean(),
-    ownerId: v.optional(v.string()),
+    ownerId: v.optional(v.id("users")),
     createdAt: v.string(),
     updatedAt: v.string(),
   })
@@ -88,7 +98,7 @@ export default defineSchema({
     where: v.array(ruleFilterValidator),
     matchMode: v.union(v.literal("all"), v.literal("any")),
     must: v.array(ruleCheckValidator),
-    updatedBy: v.optional(v.string()),
+    updatedBy: v.optional(v.id("users")),
     updatedAt: v.string(),
   })
     .index("by_workspace", ["workspaceId"])
@@ -96,8 +106,9 @@ export default defineSchema({
     .index("by_workspace_status", ["workspaceId", "status"]),
 
   feedback: defineTable({
-    userId: v.string(),
+    userId: v.id("users"),
     userEmail: v.optional(v.string()),
+    githubLogin: v.string(),
     workspaceId: v.optional(v.id("workspaces")),
     category: v.union(
       v.literal("bug"),

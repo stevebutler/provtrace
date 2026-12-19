@@ -1,6 +1,6 @@
 = ProvTrace Product Requirements Specification
 Stephen Butler
-v0.1, 2026-12-17
+v0.2, 2026-12-19
 :toc:
 :toclevels: 2
 
@@ -18,7 +18,7 @@ This specification is dogfooded: pull requests and commits in this repository re
 The backend MUST store provenance records in Convex scoped by `workspaceId` using W3C PROV primitives:
 
 * `provEntities` (`Issue`, `Bug`, `Requirement`, `PullRequest`, `ReleaseCandidate`, `VerificationEvidence`, `Environment`)
-* `provActivities` (`IssueReport`, `IssueResolution`, `SpecAuthoring`, `CommitActivity`, `PullRequestReview`, `FormalVerification`, `ReleaseApproval`, `DeploymentActivity`)
+* `provActivities` (`IssueReport`, `IssueResolution`, `SpecAuthoring`, `CommitActivity`, `PullRequestReview`, `FormalVerification`, `ReleaseApproval`, `DeploymentActivity`, `RuleRevision`)
 * `provAgents` (`Person`, `SoftwareAgent`)
 * `provRelations` (`wasDerivedFrom`, `wasRevisionOf`, `hadMember`, `wasGeneratedBy`, `wasInvalidatedBy`, `used`, `wasAttributedTo`, `wasAssociatedWith`, `wasInformedBy`, `actedOnBehalfOf`)
 
@@ -85,3 +85,34 @@ The web UI MUST provide:
 
 The frontend MUST build as a static bundle via Vite with a configurable `VITE_BASE_PATH` supporting GitHub Pages project subpaths (`/<repo>/`) and hash/tab navigation without server-side rewrites.
 GitHub Actions workflows MUST run `typecheck`, `test`, and `build` on every pull request and deploy the static frontend to GitHub Pages on merges to `main`.
+
+[[REQ-009]]
+== REQ-009: Visual 5-Block Rule Builder UI
+*Status*: Approved | *Priority*: High | *Milestone*: 2
+
+The web UI MUST provide a dedicated **Rules** tab (`#/rules`) presenting each governance rule as structured English sentence blocks:
+
+* `FOR EVERY` target type and `where` filter clauses
+* `MUST SATISFY` check blocks covering all five check kinds (`direct_relation`, `lineage_reaches`, `segregation_of_duties`, `actor_role_required`, `temporal_order`)
+* A live plain-English summary readout and a synced **JSON DSL** view toggle
+
+[[REQ-010]]
+== REQ-010: Live "What-If" Impact Preview & Delta Diff
+*Status*: Approved | *Priority*: High | *Milestone*: 2
+
+Unsaved edits and `draft` rules MUST evaluate instantaneously in-browser against the current W3C PROV graph for all visitors (including anonymous read-only visitors, with zero backend writes).
+The preview MUST display `matched`, `passed`, and `findings` counts, delta badges (`+N new` / `-N resolved` compared to currently active rules), and one-click **Inspect in Graph** jumps.
+
+[[REQ-011]]
+== REQ-011: Validated Rule Lifecycle Mutations
+*Status*: Approved | *Priority*: High | *Milestone*: 2
+
+The backend MUST provide Admin-authorized Convex mutations (`createRule`, `updateRule`, `setRuleStatus`, `deleteRule`) managing `draft` | `active` | `disabled` rules on the canonical showcase workspace.
+Mutations MUST require a verified-email Admin (`ADMIN_EMAILS`) and enforce strict server-side schema and semantic validation (`convex/lib/ruleValidation.ts`), monotonic `version` increments, bounded rule counts and field/clause sizes, and `@convex-dev/rate-limiter` protection.
+
+[[REQ-012]]
+== REQ-012: Rules Under Provenance Control (`RuleRevision`)
+*Status*: Approved | *Priority*: Medium | *Milestone*: 2
+
+Every persisted rule creation, update, status transition, or deletion MUST record a `RuleRevision` `prov:Activity` and a `ruleRevisions` history entry capturing non-PII actor identity (e.g., `githubLogin`), timestamp, version, and a change summary.
+The **Rules** tab MUST expose a read-only **Rule History** drawer displaying these revision entries.

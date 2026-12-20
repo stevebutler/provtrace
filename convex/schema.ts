@@ -7,6 +7,7 @@ import {
   provRelationTypeValidator,
   ruleCheckValidator,
   ruleFilterValidator,
+  ruleRevisionActionValidator,
   ruleSeverityValidator,
   ruleStatusValidator,
 } from "./lib/provTypes";
@@ -104,6 +105,20 @@ export default defineSchema({
     .index("by_workspace", ["workspaceId"])
     .index("by_workspace_code", ["workspaceId", "code"])
     .index("by_workspace_status", ["workspaceId", "status"]),
+
+  ruleRevisions: defineTable({
+    workspaceId: v.id("workspaces"),
+    ruleCode: v.string(),
+    action: ruleRevisionActionValidator,
+    version: v.number(),
+    actorLogin: v.string(),
+    activityNodeId: v.string(),
+    summary: v.string(),
+    createdAt: v.string(),
+  })
+    .index("by_workspace", ["workspaceId"])
+    .index("by_workspace_code", ["workspaceId", "ruleCode"])
+    .index("by_workspace_created", ["workspaceId", "createdAt"]),
 
   feedback: defineTable({
     userId: v.id("users"),

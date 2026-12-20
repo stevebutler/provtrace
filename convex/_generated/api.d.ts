@@ -16,6 +16,8 @@ import type * as lib_defaultRules from "../lib/defaultRules.js";
 import type * as lib_provTypes from "../lib/provTypes.js";
 import type * as lib_pyledgerSeed from "../lib/pyledgerSeed.js";
 import type * as lib_ruleEngine from "../lib/ruleEngine.js";
+import type * as lib_ruleValidation from "../lib/ruleValidation.js";
+import type * as rules from "../rules.js";
 import type * as seed from "../seed.js";
 import type * as showcase from "../showcase.js";
 import type * as users from "../users.js";
@@ -35,6 +37,8 @@ declare const fullApi: ApiFromModules<{
   "lib/provTypes": typeof lib_provTypes;
   "lib/pyledgerSeed": typeof lib_pyledgerSeed;
   "lib/ruleEngine": typeof lib_ruleEngine;
+  "lib/ruleValidation": typeof lib_ruleValidation;
+  rules: typeof rules;
   seed: typeof seed;
   showcase: typeof showcase;
   users: typeof users;

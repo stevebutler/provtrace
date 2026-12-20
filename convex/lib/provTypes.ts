@@ -21,6 +21,7 @@ export const ACTIVITY_TYPES = [
   "FormalVerification",
   "ReleaseApproval",
   "DeploymentActivity",
+  "RuleRevision",
 ] as const;
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
@@ -48,6 +49,14 @@ export type RuleSeverity = (typeof RULE_SEVERITIES)[number];
 
 export const RULE_STATUSES = ["draft", "active", "disabled"] as const;
 export type RuleStatus = (typeof RULE_STATUSES)[number];
+
+export const RULE_REVISION_ACTIONS = [
+  "created",
+  "updated",
+  "status_changed",
+  "deleted",
+] as const;
+export type RuleRevisionAction = (typeof RULE_REVISION_ACTIONS)[number];
 
 export const RULE_CHECK_KINDS = [
   "direct_relation",
@@ -78,6 +87,7 @@ export const activityTypeValidator = v.union(
   v.literal("FormalVerification"),
   v.literal("ReleaseApproval"),
   v.literal("DeploymentActivity"),
+  v.literal("RuleRevision"),
 );
 
 export const agentTypeValidator = v.union(
@@ -108,6 +118,13 @@ export const ruleStatusValidator = v.union(
   v.literal("draft"),
   v.literal("active"),
   v.literal("disabled"),
+);
+
+export const ruleRevisionActionValidator = v.union(
+  v.literal("created"),
+  v.literal("updated"),
+  v.literal("status_changed"),
+  v.literal("deleted"),
 );
 
 export const ruleFilterValidator = v.object({

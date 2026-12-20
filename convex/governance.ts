@@ -43,6 +43,23 @@ export const evaluateShowcase = query({
       rules,
     );
 
+    const publicRules = rules.map((rule) => ({
+      _id: rule._id,
+      workspaceId: rule.workspaceId,
+      code: rule.code,
+      name: rule.name,
+      category: rule.category,
+      description: rule.description,
+      severity: rule.severity,
+      status: rule.status,
+      version: rule.version,
+      target: rule.target,
+      where: rule.where,
+      matchMode: rule.matchMode,
+      must: rule.must,
+      updatedAt: rule.updatedAt,
+    }));
+
     return {
       workspace: {
         _id: workspace._id,
@@ -50,7 +67,7 @@ export const evaluateShowcase = query({
         name: workspace.name,
         updatedAt: workspace.updatedAt,
       },
-      rules,
+      rules: publicRules,
       ...evaluation,
     };
   },

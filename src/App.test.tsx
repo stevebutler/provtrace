@@ -32,4 +32,19 @@ describe("ProvTrace App Shell (REQ-008)", () => {
       "true",
     );
   });
+
+  it("navigates to the Rules tab on click", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+    expect(window.location.hash).toBe("#/rules");
+    expect(screen.getByRole("tabpanel", { name: "Rules" })).toBeInTheDocument();
+    expect(screen.getByText("Governance Rules Studio")).toBeInTheDocument();
+  });
+
+  it("initializes on the Rules tab from #/rules", () => {
+    window.location.hash = "#/rules";
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Governance Rules Studio")).toBeInTheDocument();
+  });
 });

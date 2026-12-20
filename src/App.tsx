@@ -3,15 +3,17 @@ import { AuthControls } from "./components/AuthControls";
 import { FeedbackPanel } from "./components/FeedbackPanel";
 import { ProvenanceGraphView } from "./components/ProvenanceGraphView";
 import { ReleaseGateView } from "./components/ReleaseGateView";
+import { RuleBuilderView } from "./components/RuleBuilderView";
 import { TraceabilityMatrixView } from "./components/TraceabilityMatrixView";
 import type { GraphFocusMode } from "./graph/provGraphModel";
 import type { GraphInspectTarget } from "./lib/showcaseData";
 
-export type TabId = "graph" | "gate" | "traceability" | "feedback";
+export type TabId = "graph" | "gate" | "rules" | "traceability" | "feedback";
 
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: "graph", label: "Provenance Graph" },
   { id: "gate", label: "Release Gate" },
+  { id: "rules", label: "Rules" },
   { id: "traceability", label: "Traceability Matrix" },
   { id: "feedback", label: "Feedback" },
 ];
@@ -114,6 +116,7 @@ export function App({ convexConfigured = false }: AppProps) {
               onInspectNode={handleInspectNode}
             />
           )}
+          {activeTab === "rules" && <RuleBuilderView convexConfigured={convexConfigured} />}
           {activeTab === "traceability" && (
             <TraceabilityMatrixView
               convexConfigured={convexConfigured}

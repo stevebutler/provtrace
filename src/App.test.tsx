@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 
@@ -46,5 +46,17 @@ describe("ProvTrace App Shell (REQ-008)", () => {
     render(<App />);
     expect(screen.getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("Governance Rules Studio")).toBeInTheDocument();
+  });
+
+  it("jumps from What-If preview Inspect in Graph button on #/rules to #/graph", () => {
+    window.location.hash = "#/rules";
+    render(<App />);
+
+    const preview = screen.getByRole("region", { name: "Live What-If Impact Preview" });
+    const inspectBtn = within(preview).getByRole("button", { name: "Inspect in Graph →" });
+    fireEvent.click(inspectBtn);
+
+    expect(window.location.hash).toBe("#/graph");
+    expect(screen.getByRole("tabpanel", { name: "Provenance Graph" })).toBeInTheDocument();
   });
 });

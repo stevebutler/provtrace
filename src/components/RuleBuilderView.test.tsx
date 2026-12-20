@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RuleBuilderView } from "./RuleBuilderView";
 
-describe("Visual 5-Block Rule Builder View (REQ-009, REQ-012)", () => {
+describe("Visual 5-Block Rule Builder View (REQ-009, REQ-010, REQ-012)", () => {
   it("lists all six default rules in read-only mode and hides Admin persistence buttons", () => {
     render(<RuleBuilderView convexConfigured={false} />);
 
@@ -118,5 +118,92 @@ describe("Visual 5-Block Rule Builder View (REQ-009, REQ-012)", () => {
     const allBtn = within(dialog).getByRole("button", { name: "All Rules" });
     expect(allBtn).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  });
+
+  it("shows -1 resolved on PR #12 when followDelegation is unchecked on GOV-004", () => {
+    render(<RuleBuilderView convexConfigured={false} />);
+
+    const catalog = screen.getByRole("complementary", { name: "Rule catalog" });
+    fireEvent.click(within(catalog).getByRole("button", { name: /GOV-004/i }));
+
+    const preview = screen.getByRole("region", { name: "Live What-If Impact Preview" });
+    expect(within(preview).getByText("No delta")).toBeInTheDocument();
+    expect(within(preview).getByText("entity:pr:12")).toBeInTheDocument();
+
+    const checkbox = screen.getByRole("checkbox", { name: /actedOnBehalfOf/i });
+    fireEvent.click(checkbox);
+
+    expect(within(preview).getByText("-1 resolved")).toBeInTheDocument();
+    expect(within(preview).getByText("Workspace: 6 → 5 findings")).toBeInTheDocument();
+    const resolvedList = within(preview).getByRole("list", { name: "Resolved Findings" });
+    expect(within(resolvedList).getByText("entity:pr:12")).toBeInTheDocument();
+    const existingList = within(preview).getByRole("list", { name: "Existing Rule Findings" });
+    expect(within(existingList).getByText("entity:pr:11")).toBeInTheDocument();
+  });
+
+  it("simulates a new unsaved draft rule and displays +N new findings and counts", () => {
+    render(<RuleBuilderView convexConfigured={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "+ New Rule" }));
+    const preview = screen.getByRole("region", { name: "Live What-If Impact Preview" });
+
+    expect(within(preview).getByText("Simulating draft as active")).toBeInTheDocument();
+    expect(within(preview).getByText("+1 new")).toBeInTheDocument();
+    expect(within(preview).getByText("Workspace: 6 → 7 findings")).toBeInTheDocument();
+    expect(within(preview).getByText("Matched")).toBeInTheDocument();
+    expect(within(preview).getByText("Passed")).toBeInTheDocument();
+    expect(within(preview).getByText("Findings")).toBeInTheDocument();
+    const newList = within(preview).getByRole("list", { name: "New Findings" });
+    expect(within(newList).getByText("activity:commit:c3hot99")).toBeInTheDocument();
+  });
+
+  it("keeps No delta on static rule rename and resolves findings when disabled", () => {
+    render(<RuleBuilderView convexConfigured={false} />);
+
+    const catalog = screen.getByRole("complementary", { name: "Rule catalog" });
+    fireEvent.click(within(catalog).getByRole("button", { name: /GOV-004/i }));
+    const preview = screen.getByRole("region", { name: "Live What-If Impact Preview" });
+
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "GOV-004A" } });
+    expect(within(preview).getByText("No delta")).toBeInTheDocument();
+    expect(within(preview).getByText("Workspace: 6 → 6 findings")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "disabled" } });
+    expect(within(preview).getByText("-2 resolved")).toBeInTheDocument();
+    expect(within(preview).getByText("Workspace: 6 → 4 findings")).toBeInTheDocument();
+  });
+
+  it("renders inline preview validation errors for invalid drafts and duplicate codes", () => {
+    render(<RuleBuilderView convexConfigured={false} />);
+
+    const preview = screen.getByRole("region", { name: "Live What-If Impact Preview" });
+    fireEvent.change(screen.getByLabelText("Rule Name"), { target: { value: "   " } });
+    expect(
+      within(preview).getByText(/Fix rule definition to run preview: Rule name cannot be empty\./),
+    ).toBeInTheDocument();
+    expect(within(preview).getByText("Active workspace baseline: 6 findings.")).toBeInTheDocument();
+    expect(within(preview).queryByText("No delta")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "+ New Rule" }));
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "GOV-001" } });
+    expect(
+      within(preview).getByText(/Rule code "GOV-001" already exists\./),
+    ).toBeInTheDocument();
+  });
+
+  it("invokes onInspectNode with lineage focus when clicking Inspect in Graph in preview", () => {
+    const onInspectNode = vi.fn();
+    render(<RuleBuilderView convexConfigured={false} onInspectNode={onInspectNode} />);
+
+    const catalog = screen.getByRole("complementary", { name: "Rule catalog" });
+    fireEvent.click(within(catalog).getByRole("button", { name: /GOV-004/i }));
+
+    const preview = screen.getByRole("region", { name: "Live What-If Impact Preview" });
+    const buttons = within(preview).getAllByRole("button", { name: "Inspect in Graph →" });
+    expect(buttons.length).toBe(2);
+
+    fireEvent.click(buttons[0]);
+    expect(onInspectNode).toHaveBeenCalledTimes(1);
+    expect(onInspectNode).toHaveBeenCalledWith(expect.stringMatching(/^entity:pr:1[12]$/), "lineage");
   });
 });

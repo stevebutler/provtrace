@@ -116,7 +116,12 @@ export function App({ convexConfigured = false }: AppProps) {
               onInspectNode={handleInspectNode}
             />
           )}
-          {activeTab === "rules" && <RuleBuilderView convexConfigured={convexConfigured} />}
+          {activeTab === "rules" && (
+            <RuleBuilderView
+              convexConfigured={convexConfigured}
+              onInspectNode={handleInspectNode}
+            />
+          )}
           {activeTab === "traceability" && (
             <TraceabilityMatrixView
               convexConfigured={convexConfigured}

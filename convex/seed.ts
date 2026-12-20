@@ -61,6 +61,12 @@ async function runSeedPyLedgerShowcase(ctx: MutationCtx) {
       .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId!))
       .collect();
     for (const doc of oldRules) await ctx.db.delete("governanceRules", doc._id);
+
+    const oldRevisions = await ctx.db
+      .query("ruleRevisions")
+      .withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId!))
+      .collect();
+    for (const doc of oldRevisions) await ctx.db.delete("ruleRevisions", doc._id);
   } else {
     workspaceId = await ctx.db.insert("workspaces", {
       slug: bundle.workspace.slug,

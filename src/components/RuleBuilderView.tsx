@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { buildDefaultGovernanceRules } from "../../convex/lib/defaultRules";
+import { buildPyLedgerShowcaseSeed } from "../../convex/lib/pyledgerSeed";
+import type { ProvGraphInput } from "../../convex/lib/ruleEngine";
 import {
   RULE_SEVERITIES,
   RULE_STATUSES,
@@ -18,13 +20,16 @@ import {
   type ValidatedRulePayload,
   validateRulePayload,
 } from "../../convex/lib/ruleValidation";
+import type { GraphFocusMode } from "../graph/provGraphModel";
 import {
   createBlankRuleDraft,
   type EditableRuleDraft,
   formatRuleSentence,
 } from "../lib/ruleSentence";
+import { computeRuleWhatIfPreview } from "../lib/whatIfPreview";
 import { RuleCheckEditor } from "./RuleCheckEditor";
 import { RuleHistoryDrawer } from "./RuleHistoryDrawer";
+import { RuleWhatIfPreview } from "./RuleWhatIfPreview";
 
 function statusPillClasses(status: RuleStatus): string {
   switch (status) {
@@ -101,18 +106,22 @@ interface RuleBuilderAdminActions {
 
 interface RuleBuilderWorkspaceProps {
   rules: ReadonlyArray<EditableRuleDraft>;
+  graph: ProvGraphInput;
   sourceLabel: string;
   convexConfigured: boolean;
   isAdmin: boolean;
   adminActions?: RuleBuilderAdminActions;
+  onInspectNode?: (nodeId: string, focusMode: GraphFocusMode) => void;
 }
 
 function RuleBuilderWorkspace({
   rules,
+  graph,
   sourceLabel,
   convexConfigured,
   isAdmin,
   adminActions,
+  onInspectNode,
 }: RuleBuilderWorkspaceProps) {
   const sortedRules = useMemo(
     () => [...rules].sort((a, b) => a.code.localeCompare(b.code)),
@@ -150,6 +159,27 @@ function RuleBuilderWorkspace({
   const persistedRule = useMemo(
     () => (draft._id ? sortedRules.find((r) => r._id === draft._id) ?? null : null),
     [sortedRules, draft._id],
+  );
+
+  // Static demo rules have no _id; resolve originalCode from selectedKey so renames diff cleanly.
+  const selectedCatalogRule = useMemo(
+    () =>
+      selectedKey === "__new__"
+        ? null
+        : (sortedRules.find((r) => (r._id ?? r.code) === selectedKey) ?? null),
+    [sortedRules, selectedKey],
+  );
+  const originalCode = selectedCatalogRule?.code ?? null;
+
+  const whatIfPreview = useMemo(
+    () =>
+      computeRuleWhatIfPreview({
+        graph,
+        persistedRules: rules,
+        draftRule: draft,
+        originalCode,
+      }),
+    [graph, rules, draft, originalCode],
   );
 
   const selectRule = (rule: EditableRuleDraft) => {
@@ -581,6 +611,12 @@ function RuleBuilderWorkspace({
             {!validation.ok && <p className="text-rose-300">{validation.error}</p>}
           </div>
 
+          <RuleWhatIfPreview
+            preview={whatIfPreview}
+            ruleCode={draft.code.trim().toUpperCase() || "DRAFT"}
+            onInspectNode={onInspectNode}
+          />
+
           {/* Admin-only Persistence Controls */}
           {canPersist && (
             <div className="pt-3 border-t border-slate-800 space-y-3 text-xs">
@@ -708,10 +744,16 @@ function RuleBuilderWorkspace({
   );
 }
 
-function ConvexRuleBuilder() {
+function ConvexRuleBuilder({
+  onInspectNode,
+}: {
+  onInspectNode?: (nodeId: string, focusMode: GraphFocusMode) => void;
+}) {
   const { isAuthenticated } = useConvexAuth();
   const currentUser = useQuery(api.users.getCurrentUser, isAuthenticated ? {} : "skip");
   const evaluation = useQuery(api.governance.evaluateShowcase);
+  const graphQuery = useQuery(api.showcase.getShowcaseGraph, {});
+  const staticSeed = useMemo(() => buildPyLedgerShowcaseSeed(), []);
 
   const createRule = useMutation(api.rules.createRule);
   const updateRule = useMutation(api.rules.updateRule);
@@ -757,7 +799,29 @@ function ConvexRuleBuilder() {
     [createRule, updateRule, setRuleStatus, deleteRule],
   );
 
-  if (evaluation === undefined) {
+  const rules: EditableRuleDraft[] = useMemo(
+    () =>
+      evaluation === undefined || evaluation === null
+        ? buildDefaultGovernanceRules()
+        : evaluation.rules.map((r) => ({
+            _id: r._id,
+            version: r.version,
+            updatedAt: r.updatedAt,
+            code: r.code,
+            name: r.name,
+            category: r.category,
+            description: r.description,
+            severity: r.severity,
+            status: r.status,
+            target: r.target,
+            where: r.where,
+            matchMode: r.matchMode,
+            must: r.must,
+          })),
+    [evaluation],
+  );
+
+  if (evaluation === undefined || graphQuery === undefined) {
     return (
       <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-sm text-slate-400">
         Loading governance rules from Convex…
@@ -765,52 +829,51 @@ function ConvexRuleBuilder() {
     );
   }
 
-  const rules: EditableRuleDraft[] =
-    evaluation === null
-      ? buildDefaultGovernanceRules()
-      : evaluation.rules.map((r) => ({
-          _id: r._id,
-          version: r.version,
-          updatedAt: r.updatedAt,
-          code: r.code,
-          name: r.name,
-          category: r.category,
-          description: r.description,
-          severity: r.severity,
-          status: r.status,
-          target: r.target,
-          where: r.where,
-          matchMode: r.matchMode,
-          must: r.must,
-        }));
+  const graph: ProvGraphInput = graphQuery ?? staticSeed;
+  const sourceLabel =
+    evaluation === null || graphQuery === null ? "Static Fallback" : "Live Convex";
 
   return (
     <RuleBuilderWorkspace
       rules={rules}
-      sourceLabel={evaluation === null ? "Static Fallback" : "Live Convex"}
+      graph={graph}
+      sourceLabel={sourceLabel}
       convexConfigured
       isAdmin={Boolean(isAuthenticated && currentUser?.isAdmin && evaluation !== null)}
       adminActions={adminActions}
+      onInspectNode={onInspectNode}
     />
   );
 }
 
-function StaticRuleBuilder() {
+function StaticRuleBuilder({
+  onInspectNode,
+}: {
+  onInspectNode?: (nodeId: string, focusMode: GraphFocusMode) => void;
+}) {
   const rules = useMemo(() => buildDefaultGovernanceRules(), []);
+  const graph = useMemo(() => buildPyLedgerShowcaseSeed(), []);
   return (
     <RuleBuilderWorkspace
       rules={rules}
+      graph={graph}
       sourceLabel="Static Demo Data"
       convexConfigured={false}
       isAdmin={false}
+      onInspectNode={onInspectNode}
     />
   );
 }
 
 export interface RuleBuilderViewProps {
   convexConfigured: boolean;
+  onInspectNode?: (nodeId: string, focusMode: GraphFocusMode) => void;
 }
 
-export function RuleBuilderView({ convexConfigured }: RuleBuilderViewProps) {
-  return convexConfigured ? <ConvexRuleBuilder /> : <StaticRuleBuilder />;
+export function RuleBuilderView({ convexConfigured, onInspectNode }: RuleBuilderViewProps) {
+  return convexConfigured ? (
+    <ConvexRuleBuilder onInspectNode={onInspectNode} />
+  ) : (
+    <StaticRuleBuilder onInspectNode={onInspectNode} />
+  );
 }

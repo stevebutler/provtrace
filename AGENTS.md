@@ -2,18 +2,21 @@
 
 This file defines the working agreement between the human maintainer and AI coding agents contributing to ProvTrace.
 
-## 1. Human–AI Workflow (Level 1: Branch-per-Slice PRs)
+## 1. Human–AI Workflow (Level 2: Branch-per-Slice PRs + Independent Critic)
 
 - **Never commit or push directly to `main`.** All changes happen on short-lived feature branches (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`).
 - **Keep PRs small and reviewable.** Target under ~400 changed lines of handwritten code per PR; split larger milestones into vertical slices.
 - **Concise, present-tense code comments:** Keep code comments brief and describe current behavior only—avoid forward-looking roadmap or PR references that duplicate or drift from docs and GitHub issues.
+- **Human-owned GitHub Issues:** The human maintainer authors and files GitHub Issues defining scope and invariants. Agents do not create issues unprompted; agents reference `#N` in commits/PRs and close them with `Closes #N`.
 - **Spec-first traceability (Dogfooding):**
   - Core product requirements live in `docs/requirements.adoc` as `[[REQ-NNN]]` sections.
   - Every PR and commit message MUST reference the implementing `REQ-NNN` code(s) and/or GitHub Issue (`#N`).
   - Update `docs/requirements.adoc` in the same PR whenever behavior or data contracts change.
-- **Explicit AI provenance:**
-  - Include a brief **AI Involvement & Verification** section in every PR description noting which parts were agent-authored and the exact verification commands run.
+- **Explicit AI provenance (commits & PRs):**
+  - Agent-authored commits MUST include a `Co-authored-by: Antigravity <antigravity@users.noreply.github.com>` trailer.
+  - Agent-opened PRs MUST apply the `ai-authored` label, include an **AI Involvement & Verification** section (with exact verification commands run), and end with a machine-parseable provenance footer (`ProvTrace-Origin: agent:ai:antigravity` and `ProvTrace-Delegated-By: stevebutler` on separate plain lines).
   - The human owner reviews, approves, and merges every PR into `main`.
+- **Independent Critic pass before PR hand-off:** Before opening or updating a PR for human review, run a separate read-only Critic subagent with fresh context over `git diff main...HEAD` against a 4-point rubric: (1) spec fidelity against `docs/requirements.adoc` and the linked Issue, (2) Convex authz/security guardrails (`convex-authz`), (3) code hygiene (brief present-tense comments, focused diff, no dead code), and (4) test coverage (happy + boundary/negative cases). Fix findings first and include a **Critic Review Summary** in the PR description under **AI Involvement & Verification**.
 
 ## 2. Architecture & Hosting Invariants
 

@@ -80,6 +80,8 @@ function ProvenanceGraphCanvas({
   const [positions, setPositions] = useState<Map<string, { x: number; y: number }>>(
     () => new Map(),
   );
+  const [layoutError, setLayoutError] = useState<string | null>(null);
+  const [layoutRetryToken, setLayoutRetryToken] = useState(0);
 
   // Sync external jump-to-graph requests (e.g., from Release Gate findings or Traceability Matrix)
   useEffect(() => {
@@ -134,17 +136,26 @@ function ProvenanceGraphCanvas({
   // Recompute ELK layout whenever the visible topology changes
   useEffect(() => {
     let cancelled = false;
-    void computeElkPositions(projected.nodes, projected.edges).then((nextPositions) => {
-      if (cancelled) return;
-      setPositions(nextPositions);
-      requestAnimationFrame(() => {
-        void fitView({ padding: 0.14, duration: 250 });
+    setLayoutError(null);
+    void computeElkPositions(projected.nodes, projected.edges)
+      .then((nextPositions) => {
+        if (cancelled) return;
+        setPositions(nextPositions);
+        requestAnimationFrame(() => {
+          if (cancelled) return;
+          void fitView({ padding: 0.14, duration: 250 });
+        });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setLayoutError(
+          err instanceof Error ? err.message : "Failed to load the ELK layout engine.",
+        );
       });
-    });
     return () => {
       cancelled = true;
     };
-  }, [layoutKey, projected.nodes, projected.edges, fitView]);
+  }, [layoutKey, layoutRetryToken, projected.nodes, projected.edges, fitView]);
 
   const handleSelectEdge = useCallback((edgeId: string) => {
     setSelectedEdgeId(edgeId);
@@ -341,6 +352,22 @@ function ProvenanceGraphCanvas({
           </span>
         </div>
       </div>
+
+      {layoutError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200"
+        >
+          <span>Using fallback grid layout: {layoutError}</span>
+          <button
+            type="button"
+            onClick={() => setLayoutRetryToken((n) => n + 1)}
+            className="px-2.5 py-1 rounded border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 font-medium cursor-pointer"
+          >
+            Retry Layout
+          </button>
+        </div>
+      )}
 
       {/* Main workspace: React Flow canvas + Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">

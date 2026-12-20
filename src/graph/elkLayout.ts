@@ -1,8 +1,21 @@
 import type { Edge, Node } from "@xyflow/react";
-import ELK from "elkjs/lib/elk.bundled.js";
+import type { ELK as ElkInstance } from "elkjs/lib/elk.bundled.js";
 import type { UnifiedProvEdge, UnifiedProvNode } from "./provGraphModel";
 
-const elk = new ELK();
+let elkPromise: Promise<ElkInstance> | null = null;
+
+/** Lazily loads and caches the ELK layout engine so it stays out of the initial bundle. */
+function getElkInstance(): Promise<ElkInstance> {
+  if (!elkPromise) {
+    elkPromise = import("elkjs/lib/elk.bundled.js")
+      .then((mod) => new mod.default())
+      .catch((err: unknown) => {
+        elkPromise = null;
+        throw err;
+      });
+  }
+  return elkPromise;
+}
 
 export interface ProvNodeData extends Record<string, unknown> {
   prov: UnifiedProvNode;
@@ -70,6 +83,7 @@ export async function computeElkPositions(
     })),
   };
 
+  const elk = await getElkInstance();
   const laidOut = await elk.layout(graph);
   for (const child of laidOut.children ?? []) {
     positions.set(child.id, {

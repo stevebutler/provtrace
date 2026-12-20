@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildDefaultGovernanceRules } from "../../convex/lib/defaultRules";
 import { buildPyLedgerShowcaseSeed } from "../../convex/lib/pyledgerSeed";
 import { evaluateGovernanceRules } from "../../convex/lib/ruleEngine";
@@ -87,5 +87,126 @@ describe("PROV Graph Projection & ELK Layout (REQ-006)", () => {
       expect(Number.isFinite(pos.x)).toBe(true);
       expect(Number.isFinite(pos.y)).toBe(true);
     }
+  });
+
+  it("shares the lazy ELK loader across concurrent calls and returns empty map for empty input", async () => {
+    const empty = await computeElkPositions([], []);
+    expect(empty.size).toBe(0);
+
+    const projected = projectProvGraph(seed, evalResult.findings, {
+      preset: "v1.0.1",
+      focusNodeId: null,
+      focusMode: "all",
+    });
+
+    const [first, second] = await Promise.all([
+      computeElkPositions(projected.nodes, projected.edges),
+      computeElkPositions(projected.nodes, projected.edges),
+    ]);
+
+    expect(first.size).toBe(projected.nodes.length);
+    expect(second.size).toBe(projected.nodes.length);
+    for (const [nodeId, pos] of first.entries()) {
+      expect(Number.isFinite(pos.x)).toBe(true);
+      expect(Number.isFinite(pos.y)).toBe(true);
+      expect(second.get(nodeId)).toEqual(pos);
+    }
+  });
+});
+
+describe("Lazy ELK Loader (REQ-008)", () => {
+  afterEach(() => {
+    vi.doUnmock("elkjs/lib/elk.bundled.js");
+    vi.resetModules();
+  });
+
+  it("deduplicates concurrent first-call dynamic imports into a single ELK instance", async () => {
+    let factoryCalls = 0;
+    let constructorCalls = 0;
+
+    vi.resetModules();
+    vi.doMock("elkjs/lib/elk.bundled.js", () => {
+      factoryCalls++;
+      return {
+        default: class MockElk {
+          constructor() {
+            constructorCalls++;
+          }
+          async layout(graph: { children: Array<{ id: string }> }) {
+            return {
+              children: graph.children.map((child, idx) => ({
+                id: child.id,
+                x: idx * 100,
+                y: idx * 20,
+              })),
+            };
+          }
+        },
+      };
+    });
+
+    const { computeElkPositions: computeFresh } = await import("./elkLayout");
+    const seed = buildPyLedgerShowcaseSeed();
+    const evalResult = evaluateGovernanceRules(seed, buildDefaultGovernanceRules());
+    const projected = projectProvGraph(seed, evalResult.findings, {
+      preset: "v1.0.1",
+      focusNodeId: null,
+      focusMode: "all",
+    });
+
+    const [first, second] = await Promise.all([
+      computeFresh(projected.nodes, projected.edges),
+      computeFresh(projected.nodes, projected.edges),
+    ]);
+
+    expect(factoryCalls).toBe(1);
+    expect(constructorCalls).toBe(1);
+    expect(first.size).toBe(projected.nodes.length);
+    expect(second.size).toBe(projected.nodes.length);
+    expect(first).toEqual(second);
+  });
+
+  it("clears the cached promise after a rejected import so retries succeed", async () => {
+    let shouldFail = true;
+    let constructorCalls = 0;
+
+    vi.resetModules();
+    vi.doMock("elkjs/lib/elk.bundled.js", () => ({
+      default: class MockElk {
+        constructor() {
+          constructorCalls++;
+          if (shouldFail) {
+            throw new Error("chunk load failed");
+          }
+        }
+        async layout(graph: { children: Array<{ id: string }> }) {
+          return {
+            children: graph.children.map((child, idx) => ({
+              id: child.id,
+              x: idx * 50,
+              y: 0,
+            })),
+          };
+        }
+      },
+    }));
+
+    const { computeElkPositions: computeFresh } = await import("./elkLayout");
+    const seed = buildPyLedgerShowcaseSeed();
+    const evalResult = evaluateGovernanceRules(seed, buildDefaultGovernanceRules());
+    const projected = projectProvGraph(seed, evalResult.findings, {
+      preset: "v1.0.1",
+      focusNodeId: null,
+      focusMode: "all",
+    });
+
+    await expect(computeFresh(projected.nodes, projected.edges)).rejects.toThrow(
+      "chunk load failed",
+    );
+
+    shouldFail = false;
+    const retried = await computeFresh(projected.nodes, projected.edges);
+    expect(constructorCalls).toBe(2);
+    expect(retried.size).toBe(projected.nodes.length);
   });
 });

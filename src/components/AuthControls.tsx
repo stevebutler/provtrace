@@ -56,30 +56,30 @@ export function AuthControls() {
   const errorText = startError ?? (flowError ? formatFlowError(flowError) : null);
 
   if (isLoading) {
-    return <span className="text-xs text-slate-400">Checking session…</span>;
+    return <span className="text-label text-ink-muted">Checking session…</span>;
   }
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 font-medium">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-label font-medium text-ink-muted">
           Public Showcase · Read-Only
         </span>
 
         {isAuthenticated ? (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-200 font-medium">
+            <span className="text-label font-medium text-ink">
               @{currentUser?.githubLogin ?? "user"}
             </span>
             {currentUser?.isAdmin && (
-              <span className="text-xs px-2 py-0.5 rounded-full border border-sky-500/40 bg-sky-500/15 text-sky-300 font-medium">
+              <span className="text-label font-medium px-2.5 py-0.5 rounded-full border border-primary/30 bg-primary-container text-on-primary-container">
                 Admin
               </span>
             )}
             <button
               type="button"
               onClick={() => void signOut()}
-              className="text-xs px-2.5 py-1 rounded-md border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer"
+              className="text-label font-medium px-3 py-1.5 rounded-[6px] border border-outline bg-surface-card text-ink hover:bg-surface-low transition-colors cursor-pointer"
             >
               Sign out
             </button>
@@ -89,15 +89,24 @@ export function AuthControls() {
             type="button"
             disabled={pending}
             onClick={() => void handleSignIn()}
-            className="text-xs px-3 py-1 rounded-md bg-sky-500 text-slate-950 font-semibold hover:bg-sky-400 disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-2 text-label font-medium px-4 py-2 rounded-[6px] bg-primary text-on-primary hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed transition-opacity cursor-pointer"
           >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
             {pending ? "Redirecting…" : "Sign in with GitHub"}
           </button>
         )}
       </div>
 
       {errorText && (
-        <p role="alert" className="text-xs text-rose-400">
+        <p role="alert" className="text-label font-medium text-error">
           {errorText}
         </p>
       )}

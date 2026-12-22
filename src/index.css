@@ -1,6 +1,175 @@
 @import "tailwindcss";
 @import "@xyflow/react/dist/style.css";
 
+/* Semantic light-first design tokens from docs/design_system.md (REQ-013). */
+:root {
+  color-scheme: light;
+
+  /* Tier 1: Paired light & dark palette tokens */
+  --pt-primary-light: #2f6a4f;
+  --pt-on-primary-light: #e6ffee;
+  --pt-primary-container-light: #b2f0ce;
+  --pt-on-primary-container-light: #205c42;
+  --pt-secondary-light: #7d563f;
+  --pt-on-secondary-light: #fff7f5;
+  --pt-secondary-container-light: #ffdbc8;
+  --pt-on-secondary-container-light: #6e4933;
+  --pt-tertiary-light: #695975;
+  --pt-on-tertiary-light: #fff6fe;
+  --pt-tertiary-container-light: #e8d2f5;
+  --pt-on-tertiary-container-light: #564662;
+  --pt-error-light: #a83836;
+  --pt-on-error-light: #fff7f6;
+  --pt-error-surface-light: #fef2f2;
+  --pt-on-error-container-light: #6e0a12;
+  --pt-surface-light: #fff8f2;
+  --pt-surface-card-light: #ffffff;
+  --pt-surface-low-light: #fcf2e6;
+  --pt-surface-container-light: #f7ecde;
+  --pt-surface-high-light: #f2e7d8;
+  --pt-surface-highest-light: #ede1d0;
+  --pt-ink-light: #383226;
+  --pt-ink-muted-light: #665e51;
+  --pt-outline-light: #83796b;
+  --pt-outline-subtle-light: #bbb0a1;
+
+  --pt-primary-dark: #a3d1b7;
+  --pt-on-primary-dark: #1d4834;
+  --pt-primary-container-dark: #305b46;
+  --pt-on-primary-container-dark: #bfeed3;
+  --pt-secondary-dark: #eebc9f;
+  --pt-on-secondary-dark: #5a3823;
+  --pt-secondary-container-dark: #54341f;
+  --pt-on-secondary-container-dark: #e6b599;
+  --pt-tertiary-dark: #f5e1ff;
+  --pt-on-tertiary-dark: #5f4f6b;
+  --pt-tertiary-container-dark: #e8d2f5;
+  --pt-on-tertiary-container-dark: #564662;
+  --pt-error-dark: #fa746f;
+  --pt-on-error-dark: #490006;
+  --pt-error-surface-dark: #871f21;
+  --pt-on-error-container-dark: #ff9993;
+  --pt-surface-dark: #110e08;
+  --pt-surface-card-dark: #000000;
+  --pt-surface-low-dark: #17130c;
+  --pt-surface-container-dark: #1e1911;
+  --pt-surface-high-dark: #241f16;
+  --pt-surface-highest-dark: #2b251a;
+  --pt-ink-dark: #f0e4d3;
+  --pt-ink-muted-dark: #b4aa9a;
+  --pt-outline-dark: #7d7466;
+  --pt-outline-subtle-dark: #4e473b;
+
+  /* Tier 2: Active semantic theme tokens (light-first; swap to *-dark for dark mode) */
+  --pt-primary: var(--pt-primary-light);
+  --pt-on-primary: var(--pt-on-primary-light);
+  --pt-primary-container: var(--pt-primary-container-light);
+  --pt-on-primary-container: var(--pt-on-primary-container-light);
+  --pt-secondary: var(--pt-secondary-light);
+  --pt-on-secondary: var(--pt-on-secondary-light);
+  --pt-secondary-container: var(--pt-secondary-container-light);
+  --pt-on-secondary-container: var(--pt-on-secondary-container-light);
+  --pt-tertiary: var(--pt-tertiary-light);
+  --pt-on-tertiary: var(--pt-on-tertiary-light);
+  --pt-tertiary-container: var(--pt-tertiary-container-light);
+  --pt-on-tertiary-container: var(--pt-on-tertiary-container-light);
+  --pt-error: var(--pt-error-light);
+  --pt-on-error: var(--pt-on-error-light);
+  --pt-error-surface: var(--pt-error-surface-light);
+  --pt-on-error-container: var(--pt-on-error-container-light);
+  --pt-surface: var(--pt-surface-light);
+  --pt-surface-card: var(--pt-surface-card-light);
+  --pt-surface-low: var(--pt-surface-low-light);
+  --pt-surface-container: var(--pt-surface-container-light);
+  --pt-surface-high: var(--pt-surface-high-light);
+  --pt-surface-highest: var(--pt-surface-highest-light);
+  --pt-ink: var(--pt-ink-light);
+  --pt-ink-muted: var(--pt-ink-muted-light);
+  --pt-outline: var(--pt-outline-light);
+  --pt-outline-subtle: var(--pt-outline-subtle-light);
+
+  /* W3C PROV node classes and governance status tokens */
+  --pt-prov-entity: #0369a1;
+  --pt-prov-entity-surface: #f0f9ff;
+  --pt-prov-entity-border: #7dd3fc;
+  --pt-prov-activity: #0f766e;
+  --pt-prov-activity-surface: #f0fdfa;
+  --pt-prov-activity-border: #5eead4;
+  --pt-prov-agent: #6d28d9;
+  --pt-prov-agent-surface: #f5f3ff;
+  --pt-prov-agent-border: #c4b5fd;
+  --pt-finding-high: #b91c1c;
+  --pt-finding-high-surface: #fef2f2;
+  --pt-status-pass: #047857;
+  --pt-status-pass-surface: #ecfdf5;
+
+  accent-color: var(--pt-primary);
+}
+
+@theme inline {
+  --color-primary: var(--pt-primary);
+  --color-on-primary: var(--pt-on-primary);
+  --color-primary-container: var(--pt-primary-container);
+  --color-on-primary-container: var(--pt-on-primary-container);
+  --color-secondary: var(--pt-secondary);
+  --color-on-secondary: var(--pt-on-secondary);
+  --color-secondary-container: var(--pt-secondary-container);
+  --color-on-secondary-container: var(--pt-on-secondary-container);
+  --color-tertiary: var(--pt-tertiary);
+  --color-on-tertiary: var(--pt-on-tertiary);
+  --color-tertiary-container: var(--pt-tertiary-container);
+  --color-on-tertiary-container: var(--pt-on-tertiary-container);
+  --color-error: var(--pt-error);
+  --color-on-error: var(--pt-on-error);
+  --color-error-surface: var(--pt-error-surface);
+  --color-on-error-container: var(--pt-on-error-container);
+  --color-surface: var(--pt-surface);
+  --color-surface-card: var(--pt-surface-card);
+  --color-surface-low: var(--pt-surface-low);
+  --color-surface-container: var(--pt-surface-container);
+  --color-surface-high: var(--pt-surface-high);
+  --color-surface-highest: var(--pt-surface-highest);
+  --color-ink: var(--pt-ink);
+  --color-ink-muted: var(--pt-ink-muted);
+  --color-outline: var(--pt-outline);
+  --color-outline-subtle: var(--pt-outline-subtle);
+
+  --color-prov-entity: var(--pt-prov-entity);
+  --color-prov-entity-surface: var(--pt-prov-entity-surface);
+  --color-prov-entity-border: var(--pt-prov-entity-border);
+  --color-prov-activity: var(--pt-prov-activity);
+  --color-prov-activity-surface: var(--pt-prov-activity-surface);
+  --color-prov-activity-border: var(--pt-prov-activity-border);
+  --color-prov-agent: var(--pt-prov-agent);
+  --color-prov-agent-surface: var(--pt-prov-agent-surface);
+  --color-prov-agent-border: var(--pt-prov-agent-border);
+  --color-finding-high: var(--pt-finding-high);
+  --color-finding-high-surface: var(--pt-finding-high-surface);
+  --color-status-pass: var(--pt-status-pass);
+  --color-status-pass-surface: var(--pt-status-pass-surface);
+
+  --font-headline: "Afacad Flux", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Commissioner", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Strict 4-step type scale: 24px / 18px / 15px / 13px */
+  --text-headline: 1.5rem;
+  --text-headline--line-height: 1.875rem;
+  --text-headline--letter-spacing: -0.25px;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.5rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.125rem;
+  --text-label--letter-spacing: 0.1px;
+}
+
+.schematic-grid {
+  background-image: radial-gradient(#d5cbc0 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
 dialog:modal {
   overscroll-behavior: contain;
 }

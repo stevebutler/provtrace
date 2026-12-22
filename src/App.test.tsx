@@ -9,7 +9,20 @@ describe("ProvTrace App Shell (REQ-008)", () => {
 
   it("renders header and defaults to the Provenance Graph tab", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "ProvTrace" })).toBeInTheDocument();
+    const header = screen.getByRole("banner");
+    expect(within(header).getByRole("heading", { name: "ProvTrace" })).toBeInTheDocument();
+    expect(
+      within(header).getByText("W3C PROV Provenance & Risk-Based Governance"),
+    ).toBeInTheDocument();
+    expect(within(header).getByText("Public Showcase · Read-Only")).toBeInTheDocument();
+    expect(header.querySelector("svg")).not.toBeNull();
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Provenance Graph",
+      "Release Gate",
+      "Rules",
+      "Traceability Matrix",
+      "Feedback",
+    ]);
     expect(screen.getByRole("tab", { name: "Provenance Graph" })).toHaveAttribute(
       "aria-selected",
       "true",

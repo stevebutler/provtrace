@@ -53,23 +53,43 @@ export function App({ convexConfigured = false }: AppProps) {
   const current = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
-        <div className="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen flex flex-col bg-surface text-ink">
+      <header className="border-b border-outline-subtle bg-surface-card">
+        <div className="mx-auto max-w-7xl px-6 pt-4 pb-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400 font-bold text-sm border border-sky-500/30">
-              PT
-            </span>
+            <div
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-primary"
+              aria-hidden="true"
+            >
+              <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
+                <path
+                  d="M16 24V8h5a4.5 4.5 0 0 1 0 9H6.5"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M10.5 13.2L6.5 17l4 3.8"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
             <div>
-              <h1 className="text-base font-semibold tracking-tight text-slate-100">ProvTrace</h1>
-              <p className="text-xs text-slate-400">W3C PROV Provenance &amp; Risk-Based Governance</p>
+              <h1 className="font-headline text-headline font-bold text-ink">ProvTrace</h1>
+              <p className="text-label text-ink-muted">
+                W3C PROV Provenance &amp; Risk-Based Governance
+              </p>
             </div>
           </div>
 
           {convexConfigured ? (
             <AuthControls />
           ) : (
-            <span className="text-xs px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 font-medium">
+            <span className="text-label font-medium text-ink-muted">
               Public Showcase · Read-Only
             </span>
           )}
@@ -77,7 +97,7 @@ export function App({ convexConfigured = false }: AppProps) {
 
         <nav
           aria-label="Primary sections"
-          className="mx-auto max-w-7xl px-4 flex gap-1 overflow-x-auto"
+          className="mx-auto max-w-7xl px-6 flex gap-6 overflow-x-auto"
           role="tablist"
         >
           {TABS.map((tab) => {
@@ -89,10 +109,10 @@ export function App({ convexConfigured = false }: AppProps) {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => selectTab(tab.id)}
-                className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                className={`py-2.5 text-label font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                   isActive
-                    ? "border-sky-400 text-sky-300"
-                    : "border-transparent text-slate-400 hover:text-slate-200"
+                    ? "border-primary text-primary"
+                    : "border-transparent text-ink-muted hover:text-ink"
                 }`}
               >
                 {tab.label}
@@ -102,7 +122,7 @@ export function App({ convexConfigured = false }: AppProps) {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl w-full flex-1 px-4 py-6">
+      <main className="mx-auto max-w-7xl w-full flex-1 px-6 py-6">
         <section role="tabpanel" aria-label={current.label}>
           {activeTab === "graph" && (
             <ProvenanceGraphView

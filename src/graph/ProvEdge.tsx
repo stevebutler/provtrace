@@ -188,7 +188,6 @@ export function ProvEdge({
             className="nodrag nopan rounded-full border px-2.5 py-0.5 font-mono text-label font-medium shadow-xs hover:brightness-95 cursor-pointer whitespace-nowrap"
           >
             <span>{prov.relationType}</span>
-            {prov.role && <span className="opacity-80"> ({prov.role})</span>}
           </button>
         </EdgeLabelRenderer>
       )}

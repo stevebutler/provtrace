@@ -14,6 +14,7 @@ import {
   VALID_NODE_TYPES,
   VALID_RULE_TARGETS,
 } from "../../convex/lib/ruleValidation";
+import { PROV_RELATION_COLORS } from "../graph/provColors";
 import {
   createDefaultCheck,
   formatFilterValueInput,
@@ -34,6 +35,15 @@ const FILTER_OPS: ReadonlyArray<{ value: RuleFilterSpec["op"]; label: string }> 
   { value: "includes", label: "includes" },
   { value: "in", label: "in list" },
 ];
+
+const CONTROL_CLASSES =
+  "rounded-[6px] border border-outline bg-surface-card px-2.5 py-1.5 text-label text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+const CONTROL_MONO_CLASSES =
+  "rounded-[6px] border border-outline bg-surface-card px-2.5 py-1.5 font-mono text-label text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+const SECONDARY_BUTTON_CLASSES =
+  "rounded-[6px] border border-outline bg-surface-card px-2.5 py-1 text-label font-medium text-ink hover:bg-surface-low disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 function FilterValueInput({
   value,
@@ -63,6 +73,9 @@ function FilterValueInput({
       type="text"
       aria-label={ariaLabel}
       value={rawText}
+      autoCorrect="off"
+      autoCapitalize="none"
+      spellCheck={false}
       placeholder={op === "in" ? "open, merged" : "value"}
       onChange={(e) => {
         const nextRaw = e.target.value;
@@ -71,7 +84,7 @@ function FilterValueInput({
         setLastEmittedJson(JSON.stringify(parsed));
         onValueChange(parsed);
       }}
-      className="flex-1 min-w-[120px] rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-mono text-slate-100"
+      className={`flex-1 min-w-[120px] ${CONTROL_MONO_CLASSES}`}
     />
   );
 }
@@ -80,10 +93,17 @@ interface FilterListEditorProps {
   filters: ReadonlyArray<RuleFilterSpec>;
   label: string;
   addLabel: string;
+  showWherePrefix?: boolean;
   onChange: (next: RuleFilterSpec[]) => void;
 }
 
-function FilterListEditor({ filters, label, addLabel, onChange }: FilterListEditorProps) {
+function FilterListEditor({
+  filters,
+  label,
+  addLabel,
+  showWherePrefix = false,
+  onChange,
+}: FilterListEditorProps) {
   const updateFilter = (index: number, patch: Partial<RuleFilterSpec>) => {
     const next = filters.map((item, idx) => (idx === index ? { ...item, ...patch } : item));
     onChange(next);
@@ -103,16 +123,24 @@ function FilterListEditor({ filters, label, addLabel, onChange }: FilterListEdit
       {filters.map((filter, idx) => (
         <div
           key={idx}
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2"
+          className="flex flex-wrap items-center gap-2 rounded-[6px] border border-outline-subtle bg-surface-low p-2.5"
         >
+          {showWherePrefix && (
+            <span className="rounded-[6px] bg-surface-container px-2 py-1 font-mono text-label font-medium text-primary">
+              WHERE
+            </span>
+          )}
           <input
             type="text"
             aria-label={`${label} ${idx + 1} field`}
             value={filter.field}
             maxLength={MAX_FILTER_FIELD_LENGTH}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             placeholder="field"
             onChange={(e) => updateFilter(idx, { field: e.target.value })}
-            className="w-36 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-mono text-slate-100"
+            className={`w-36 ${CONTROL_MONO_CLASSES}`}
           />
           <select
             aria-label={`${label} ${idx + 1} operator`}
@@ -125,7 +153,7 @@ function FilterListEditor({ filters, label, addLabel, onChange }: FilterListEdit
                 value: parseFilterValueInput(rawText, nextOp),
               });
             }}
-            className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100"
+            className={CONTROL_CLASSES}
           >
             {FILTER_OPS.map((op) => (
               <option key={op.value} value={op.value}>
@@ -143,7 +171,7 @@ function FilterListEditor({ filters, label, addLabel, onChange }: FilterListEdit
             type="button"
             onClick={() => removeFilter(idx)}
             aria-label={`Remove ${label} ${idx + 1}`}
-            className="px-2 py-1 rounded border border-slate-700 text-xs text-slate-400 hover:text-rose-300 hover:border-rose-500/40 cursor-pointer"
+            className="rounded-[6px] border border-outline bg-surface-card px-2.5 py-1 text-label text-ink-muted hover:text-finding-high hover:border-finding-high cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             Remove
           </button>
@@ -154,7 +182,7 @@ function FilterListEditor({ filters, label, addLabel, onChange }: FilterListEdit
         type="button"
         disabled={filters.length >= MAX_WHERE_FILTERS}
         onClick={addFilter}
-        className="text-xs px-2.5 py-1 rounded-md border border-slate-700 bg-slate-900 text-slate-200 hover:border-sky-500/60 disabled:opacity-40 cursor-pointer"
+        className={SECONDARY_BUTTON_CLASSES}
       >
         + {addLabel} ({filters.length}/{MAX_WHERE_FILTERS})
       </button>
@@ -186,8 +214,8 @@ function TargetTypePills({
   };
 
   return (
-    <div className="space-y-1">
-      <div className="text-[11px] font-medium text-slate-400">{label}</div>
+    <div className="space-y-1.5">
+      <div className="text-label font-medium text-ink-muted">{label}</div>
       <div className="flex flex-wrap gap-1.5">
         {VALID_NODE_TYPES.map((typeName) => {
           const active = selected.includes(typeName);
@@ -199,10 +227,10 @@ function TargetTypePills({
               aria-pressed={active}
               disabled={lockedLast}
               onClick={() => toggleType(typeName)}
-              className={`px-2 py-0.5 rounded-full text-[11px] font-mono border transition-colors cursor-pointer disabled:cursor-not-allowed ${
+              className={`px-2.5 py-1 rounded-full text-label font-mono border transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                 active
-                  ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                  : "border-slate-700 bg-slate-950 text-slate-400 hover:border-slate-500"
+                  ? "border-prov-entity bg-prov-entity-surface text-prov-entity"
+                  : "border-outline bg-surface-low text-ink-muted hover:text-ink hover:bg-surface-container"
               }`}
             >
               {typeName}
@@ -233,7 +261,7 @@ export interface RuleCheckEditorProps {
   onChangeMust: (must: RuleCheckSpec[]) => void;
 }
 
-/** Structured English sentence-block editor for Band 1 (FOR EVERY) and Band 2 (MUST SATISFY) (REQ-009). */
+/** Flat sentence-block editor for Target Scope and Governance Checks (REQ-009, REQ-015). */
 export function RuleCheckEditor({
   target,
   where,
@@ -268,18 +296,24 @@ export function RuleCheckEditor({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Band 1: FOR EVERY target + where filters */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="px-2 py-0.5 rounded font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/40">
+    <>
+      {/* Target Scope: FOR EVERY target + where filters */}
+      <section
+        aria-labelledby="target-scope-heading"
+        className="rounded-[8px] border border-outline-subtle bg-surface-card p-4 space-y-3"
+      >
+        <h3 id="target-scope-heading" className="font-headline text-title font-semibold text-ink">
+          Target Scope
+        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-1 rounded-[6px] bg-surface-container font-mono text-label font-medium text-primary">
             FOR EVERY
           </span>
           <select
             aria-label="Target node type"
             value={target}
             onChange={(e) => onChangeTarget(e.target.value)}
-            className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-mono font-semibold text-slate-100"
+            className="rounded-[6px] border border-prov-entity bg-prov-entity-surface px-2.5 py-1.5 font-mono text-label font-medium text-prov-entity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {VALID_RULE_TARGETS.map((t) => (
               <option key={t} value={t}>
@@ -287,57 +321,66 @@ export function RuleCheckEditor({
               </option>
             ))}
           </select>
-          <span className="text-slate-400">where all of the following match:</span>
+          <span className="text-body text-ink-muted">where all of the following match:</span>
         </div>
 
         <FilterListEditor
           filters={where}
           label="target filter"
           addLabel="Add Filter"
+          showWherePrefix
           onChange={onChangeWhere}
         />
-      </div>
+      </section>
 
-      {/* Band 2: MUST SATISFY check blocks */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      {/* Governance Checks: MUST SATISFY flat blocks */}
+      <section
+        aria-labelledby="governance-checks-heading"
+        className="rounded-[8px] border border-outline-subtle bg-surface-card p-4 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/40">
+            <h3
+              id="governance-checks-heading"
+              className="font-headline text-title font-semibold text-ink"
+            >
+              Governance Checks
+            </h3>
+            <span className="px-2.5 py-1 rounded-[6px] bg-surface-container font-mono text-label font-medium text-primary">
               MUST SATISFY
             </span>
             <select
               aria-label="Check match mode"
               value={matchMode}
               onChange={(e) => onChangeMatchMode(e.target.value as "all" | "any")}
-              className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-semibold text-slate-100"
+              className={`${CONTROL_CLASSES} font-medium`}
             >
               <option value="all">ALL checks (AND)</option>
               <option value="any">ANY check (OR)</option>
             </select>
           </div>
-          <span className="text-slate-400 font-mono">
+          <span className="text-label text-ink-muted font-mono tabular-nums">
             {must.length}/{MAX_MUST_CHECKS} check(s)
           </span>
         </div>
 
-        <div className="space-y-3">
+        <div className="divide-y divide-outline-subtle">
           {must.map((check, idx) => {
             const p = check.params;
             return (
-              <div
-                key={idx}
-                className="rounded-lg border border-slate-700/80 bg-slate-950/70 p-3 space-y-3 text-xs"
-              >
+              <div key={idx} className="pt-4 first:pt-1 pb-4 last:pb-0 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-400 font-mono">#{idx + 1}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-label text-ink-muted font-mono tabular-nums">
+                      #{idx + 1}
+                    </span>
                     <select
                       aria-label={`Check ${idx + 1} kind`}
                       value={check.kind}
                       onChange={(e) =>
                         updateCheck(idx, createDefaultCheck(e.target.value as RuleCheckKind))
                       }
-                      className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-100"
+                      className={`${CONTROL_CLASSES} font-medium`}
                     >
                       {RULE_CHECK_KINDS.map((kind) => (
                         <option key={kind} value={kind}>
@@ -351,32 +394,32 @@ export function RuleCheckEditor({
                     disabled={must.length <= 1}
                     onClick={() => removeCheck(idx)}
                     aria-label={`Remove check ${idx + 1}`}
-                    className="px-2 py-1 rounded border border-slate-700 text-xs text-slate-400 hover:text-rose-300 hover:border-rose-500/40 disabled:opacity-40 cursor-pointer"
+                    className="rounded-[6px] border border-outline bg-surface-card px-2.5 py-1 text-label text-ink-muted hover:text-finding-high hover:border-finding-high disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     Remove
                   </button>
                 </div>
 
                 {check.kind === "direct_relation" && (
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Direction</span>
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Direction</span>
                         <select
                           value={String(p.direction ?? "outgoing")}
                           onChange={(e) => updateCheckParam(idx, { direction: e.target.value })}
-                          className="rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={CONTROL_MONO_CLASSES}
                         >
                           <option value="outgoing">outgoing</option>
                           <option value="incoming">incoming</option>
                         </select>
                       </label>
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Relation</span>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Relation</span>
                         <select
                           value={String(p.relation ?? "used")}
                           onChange={(e) => updateCheckParam(idx, { relation: e.target.value })}
-                          className="rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={CONTROL_MONO_CLASSES}
                         >
                           {PROV_RELATION_TYPES.map((rel) => (
                             <option key={rel} value={rel}>
@@ -385,23 +428,26 @@ export function RuleCheckEditor({
                           ))}
                         </select>
                       </label>
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Role (opt)</span>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Role (opt)</span>
                         <input
                           type="text"
                           value={typeof p.role === "string" ? p.role : ""}
                           maxLength={MAX_ROLE_LENGTH}
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
                           placeholder="any"
                           onChange={(e) =>
                             updateCheckParam(idx, {
                               role: e.target.value.trim() === "" ? undefined : e.target.value,
                             })
                           }
-                          className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={`w-32 ${CONTROL_MONO_CLASSES}`}
                         />
                       </label>
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Min</span>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Min</span>
                         <input
                           type="number"
                           min={0}
@@ -409,11 +455,11 @@ export function RuleCheckEditor({
                           onChange={(e) =>
                             updateCheckParam(idx, { minCount: parseOptionalInt(e.target.value) ?? 0 })
                           }
-                          className="w-16 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={`w-20 tabular-nums ${CONTROL_MONO_CLASSES}`}
                         />
                       </label>
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Max (opt)</span>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Max (opt)</span>
                         <input
                           type="number"
                           min={0}
@@ -422,7 +468,7 @@ export function RuleCheckEditor({
                           onChange={(e) =>
                             updateCheckParam(idx, { maxCount: parseOptionalInt(e.target.value) })
                           }
-                          className="w-16 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={`w-20 tabular-nums ${CONTROL_MONO_CLASSES}`}
                         />
                       </label>
                     </div>
@@ -440,21 +486,21 @@ export function RuleCheckEditor({
                 )}
 
                 {check.kind === "lineage_reaches" && (
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Direction</span>
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Direction</span>
                         <select
                           value={String(p.direction ?? "downstream")}
                           onChange={(e) => updateCheckParam(idx, { direction: e.target.value })}
-                          className="rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={CONTROL_MONO_CLASSES}
                         >
                           <option value="upstream">upstream</option>
                           <option value="downstream">downstream</option>
                         </select>
                       </label>
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Min</span>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Min</span>
                         <input
                           type="number"
                           min={0}
@@ -462,11 +508,11 @@ export function RuleCheckEditor({
                           onChange={(e) =>
                             updateCheckParam(idx, { minCount: parseOptionalInt(e.target.value) ?? 0 })
                           }
-                          className="w-16 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={`w-20 tabular-nums ${CONTROL_MONO_CLASSES}`}
                         />
                       </label>
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Max (opt)</span>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Max (opt)</span>
                         <input
                           type="number"
                           min={0}
@@ -475,7 +521,7 @@ export function RuleCheckEditor({
                           onChange={(e) =>
                             updateCheckParam(idx, { maxCount: parseOptionalInt(e.target.value) })
                           }
-                          className="w-16 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={`w-20 tabular-nums ${CONTROL_MONO_CLASSES}`}
                         />
                       </label>
                     </div>
@@ -487,8 +533,8 @@ export function RuleCheckEditor({
                       requireNonEmpty
                       onChange={(next) => updateCheckParam(idx, { targetTypes: next })}
                     />
-                    <div className="space-y-1">
-                      <div className="text-[11px] font-medium text-slate-400">
+                    <div className="space-y-1.5">
+                      <div className="text-label font-medium text-ink-muted">
                         Reached Node Filters (optional)
                       </div>
                       <FilterListEditor
@@ -502,30 +548,36 @@ export function RuleCheckEditor({
                 )}
 
                 {check.kind === "segregation_of_duties" && (
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Role A</span>
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Role A</span>
                         <input
                           type="text"
                           value={String(p.roleA ?? "reviewer")}
                           maxLength={MAX_ROLE_LENGTH}
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
                           onChange={(e) => updateCheckParam(idx, { roleA: e.target.value })}
-                          className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={`w-32 ${CONTROL_MONO_CLASSES}`}
                         />
                       </label>
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Exclude Role</span>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Exclude Role</span>
                         <input
                           type="text"
                           value={String(p.excludeRole ?? "author")}
                           maxLength={MAX_ROLE_LENGTH}
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
                           onChange={(e) => updateCheckParam(idx, { excludeRole: e.target.value })}
-                          className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={`w-32 ${CONTROL_MONO_CLASSES}`}
                         />
                       </label>
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Min Distinct</span>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Min Distinct</span>
                         <input
                           type="number"
                           min={1}
@@ -535,21 +587,27 @@ export function RuleCheckEditor({
                               minDistinct: Math.max(1, parseOptionalInt(e.target.value) ?? 1),
                             })
                           }
-                          className="w-16 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          className={`w-20 tabular-nums ${CONTROL_MONO_CLASSES}`}
                         />
                       </label>
                     </div>
-                    <label className="inline-flex items-center gap-2 text-slate-200 cursor-pointer">
+                    <label className="inline-flex items-center gap-2 text-body text-ink cursor-pointer">
                       <input
                         type="checkbox"
                         checked={p.followDelegation !== false}
                         onChange={(e) =>
                           updateCheckParam(idx, { followDelegation: e.target.checked })
                         }
-                        className="accent-sky-400"
+                        className="h-4 w-4 rounded-[4px] accent-primary"
                       />
                       <span>
-                        Follow <code className="font-mono text-violet-300">actedOnBehalfOf</code>{" "}
+                        Follow{" "}
+                        <code
+                          className="font-mono text-label font-medium"
+                          style={{ color: PROV_RELATION_COLORS.actedOnBehalfOf.stroke }}
+                        >
+                          actedOnBehalfOf
+                        </code>{" "}
                         (Git aliases &amp; AI agents)
                       </span>
                     </label>
@@ -557,54 +615,14 @@ export function RuleCheckEditor({
                 )}
 
                 {check.kind === "actor_role_required" && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <label className="flex items-center gap-1.5 text-slate-300">
-                      <span>Activity Type</span>
-                      <select
-                        value={String(p.activityType ?? "ReleaseApproval")}
-                        onChange={(e) => updateCheckParam(idx, { activityType: e.target.value })}
-                        className="rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
-                      >
-                        {ACTIVITY_TYPES.map((typeName) => (
-                          <option key={typeName} value={typeName}>
-                            {typeName}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="flex items-center gap-1.5 text-slate-300">
-                      <span>Required Role</span>
-                      <input
-                        type="text"
-                        value={String(p.requiredRole ?? "QA")}
-                        maxLength={MAX_ROLE_LENGTH}
-                        onChange={(e) => updateCheckParam(idx, { requiredRole: e.target.value })}
-                        className="w-28 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
-                      />
-                    </label>
-                    <label className="inline-flex items-center gap-2 text-slate-200 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={p.mustPrecedeTarget === true}
-                        onChange={(e) =>
-                          updateCheckParam(idx, { mustPrecedeTarget: e.target.checked })
-                        }
-                        className="accent-sky-400"
-                      />
-                      <span>Must end before target starts</span>
-                    </label>
-                  </div>
-                )}
-
-                {check.kind === "temporal_order" && (
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className="flex items-center gap-1.5 text-slate-300">
-                        <span>Upstream Activity</span>
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Activity Type</span>
                         <select
-                          value={String(p.upstreamType ?? "FormalVerification")}
-                          onChange={(e) => updateCheckParam(idx, { upstreamType: e.target.value })}
-                          className="rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-slate-100"
+                          value={String(p.activityType ?? "ReleaseApproval")}
+                          onChange={(e) => updateCheckParam(idx, { activityType: e.target.value })}
+                          className={CONTROL_MONO_CLASSES}
                         >
                           {ACTIVITY_TYPES.map((typeName) => (
                             <option key={typeName} value={typeName}>
@@ -613,12 +631,59 @@ export function RuleCheckEditor({
                           ))}
                         </select>
                       </label>
-                      <span className="font-mono text-[11px] px-2 py-0.5 rounded border border-slate-700 bg-slate-900 text-slate-300">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">Required Role</span>
+                        <input
+                          type="text"
+                          value={String(p.requiredRole ?? "QA")}
+                          maxLength={MAX_ROLE_LENGTH}
+                          autoCorrect="off"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          onChange={(e) => updateCheckParam(idx, { requiredRole: e.target.value })}
+                          className={`w-32 ${CONTROL_MONO_CLASSES}`}
+                        />
+                      </label>
+                    </div>
+                    <label className="inline-flex items-center gap-2 text-body text-ink cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={p.mustPrecedeTarget === true}
+                        onChange={(e) =>
+                          updateCheckParam(idx, { mustPrecedeTarget: e.target.checked })
+                        }
+                        className="h-4 w-4 rounded-[4px] accent-primary"
+                      />
+                      <span>Must end before target starts</span>
+                    </label>
+                  </div>
+                )}
+
+                {check.kind === "temporal_order" && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-end gap-3">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-label font-medium text-ink-muted">
+                          Upstream Activity
+                        </span>
+                        <select
+                          value={String(p.upstreamType ?? "FormalVerification")}
+                          onChange={(e) => updateCheckParam(idx, { upstreamType: e.target.value })}
+                          className={CONTROL_MONO_CLASSES}
+                        >
+                          {ACTIVITY_TYPES.map((typeName) => (
+                            <option key={typeName} value={typeName}>
+                              {typeName}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <span className="font-mono text-label px-2.5 py-1.5 rounded-[6px] border border-outline-subtle bg-surface-low text-ink-muted">
                         ended_before_target_started
                       </span>
                     </div>
-                    <div className="space-y-1">
-                      <div className="text-[11px] font-medium text-slate-400">
+                    <div className="space-y-1.5">
+                      <div className="text-label font-medium text-ink-muted">
                         Upstream Activity Filters (optional)
                       </div>
                       <FilterListEditor
@@ -639,11 +704,11 @@ export function RuleCheckEditor({
           type="button"
           disabled={must.length >= MAX_MUST_CHECKS}
           onClick={addCheck}
-          className="text-xs px-2.5 py-1 rounded-md border border-slate-700 bg-slate-900 text-slate-200 hover:border-sky-500/60 disabled:opacity-40 cursor-pointer"
+          className={SECONDARY_BUTTON_CLASSES}
         >
           + Add Check Block ({must.length}/{MAX_MUST_CHECKS})
         </button>
-      </div>
-    </div>
+      </section>
+    </>
   );
 }

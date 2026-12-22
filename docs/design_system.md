@@ -9,9 +9,9 @@ ProvTrace is a W3C PROV software provenance and risk-based governance web applic
 
 The visual direction draws from **iximiuz Labs technical challenge diagrams**: an airy, warm paper-white light-mode canvas (`#FFF8F2` / `#FFFFFF`), crisp flat 2D schematic clarity, generous whitespace, and restrained warm hairline borders instead of heavy shadows or dark-mode neon. Every color, shape, and edge carries clear semantic meaning without visual clutter.
 
-### Browser Tab Icon / Favicon Mark Concept (PT)
+### Browser Tab Icon / Favicon Mark Concept (Integrated Arrow-P)
 
-The **ProvTrace (`PT`)** favicon mark is a crisp 32x32 geometric monogram built from a rounded square technical-notebook badge (`#2F6A4F` warm sage fill, `6px` radius) housing an interlocking `P` and `T` whose crossbar doubles as a directed provenance edge (a small hollow node circle on the left connected by a horizontal vector line to the `T` stem on the right). At `16x16` browser-tab scale, the soft mint-white (`#E6FFEE`) geometry against warm sage remains crisp and immediately recognizable as a provenance graph tool.
+The **ProvTrace** favicon mark is a crisp 32x32 geometric **Integrated Arrow-P** icon built from a rounded square technical-notebook badge (`#2F6A4F` warm sage fill, `6px` radius) housing a white (`#FFFFFF`) geometric `P` whose crossbar extends left into a single continuous left-pointing provenance arrow (`←`). At `16x16` browser-tab scale, the bold rounded-stroke geometry against warm sage remains razor-sharp and immediately communicates backward provenance tracing.
 
 ## Colors
 

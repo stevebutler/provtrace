@@ -1,14 +1,15 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import type { ProvFlowNode } from "./elkLayout";
+import { PROV_NODE_COLORS } from "./provColors";
 
 function FindingBadges({ codes }: { codes: string[] }) {
   if (codes.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1 mt-1">
+    <div className="flex flex-wrap justify-center gap-1 mt-1">
       {codes.map((code) => (
         <span
           key={code}
-          className="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/50"
+          className="px-2 py-0.5 rounded-full font-mono text-label font-medium bg-finding-high-surface text-finding-high border border-finding-high"
         >
           {code}
         </span>
@@ -17,41 +18,63 @@ function FindingBadges({ codes }: { codes: string[] }) {
   );
 }
 
-/** W3C PROV Entity rendered as a rounded oval/capsule (REQ-006). */
+function DualSideHandles({ dotClass }: { dotClass: string }) {
+  return (
+    <>
+      <Handle
+        type="source"
+        position={Position.Left}
+        id="left-out"
+        className={`!w-2 !h-2 !border-surface-card ${dotClass}`}
+      />
+      <Handle
+        type="target"
+        position={Position.Left}
+        id="left-in"
+        className={`!w-2 !h-2 !border-surface-card ${dotClass}`}
+      />
+      <Handle
+        type="target"
+        position={Position.Right}
+        id="right-in"
+        className={`!w-2 !h-2 !border-surface-card ${dotClass}`}
+      />
+      <Handle
+        type="source"
+        position={Position.Right}
+        id="right-out"
+        className={`!w-2 !h-2 !border-surface-card ${dotClass}`}
+      />
+    </>
+  );
+}
+
+/** W3C PROV Entity rendered as a calm pastel oval/capsule (REQ-006, REQ-014). */
 export function ProvEntityNode({ data }: NodeProps<ProvFlowNode>) {
   const { prov, isSelected, isDimmed, isFocusRoot } = data;
   const hasFindings = prov.findings.length > 0;
   const ringClass = isSelected
-    ? "ring-2 ring-sky-400 border-sky-400"
+    ? "border-primary ring-2 ring-primary/25"
     : hasFindings
-      ? "border-rose-400/80"
-      : "border-amber-400/60";
+      ? "border-finding-high"
+      : "border-prov-entity-border";
 
   return (
     <div
-      className={`relative w-[230px] min-h-[72px] rounded-full border-2 bg-amber-950/60 px-5 py-2.5 shadow-md transition-opacity ${ringClass} ${
+      className={`relative w-[236px] min-h-[84px] rounded-full border-2 bg-prov-entity-surface px-5 py-2.5 flex flex-col justify-center text-center transition-opacity ${ringClass} ${
         isDimmed ? "opacity-25" : "opacity-100"
       }`}
     >
-      <Handle
-        type="source"
-        position={Position.Left}
-        id="left-out"
-        className="!w-2 !h-2 !bg-amber-400 !border-slate-900"
-      />
-      <Handle
-        type="target"
-        position={Position.Right}
-        id="right-in"
-        className="!w-2 !h-2 !bg-amber-400 !border-slate-900"
-      />
-      <div className="flex items-center justify-between gap-1 text-[10px] font-mono uppercase tracking-wide text-amber-300">
-        <span>{prov.subType}</span>
+      <DualSideHandles dotClass="!bg-prov-entity" />
+      <div className="flex items-center justify-center gap-1.5 text-label font-medium text-prov-entity">
+        <span className="truncate">{prov.subType}</span>
         {isFocusRoot && (
-          <span className="px-1.5 rounded bg-sky-500/20 text-sky-300">Focus</span>
+          <span className="px-1.5 rounded-full bg-primary-container text-on-primary-container font-medium">
+            Focus
+          </span>
         )}
       </div>
-      <div className="text-xs font-semibold text-slate-100 leading-snug line-clamp-2 mt-0.5">
+      <div className="font-headline text-body font-semibold text-ink leading-snug line-clamp-2 mt-0.5">
         {prov.label}
       </div>
       <FindingBadges codes={[...new Set(prov.findings.map((f) => f.ruleCode))]} />
@@ -59,41 +82,32 @@ export function ProvEntityNode({ data }: NodeProps<ProvFlowNode>) {
   );
 }
 
-/** W3C PROV Activity rendered as a sharp rectangle (REQ-006). */
+/** W3C PROV Activity rendered as a crisp teal rectangle (REQ-006, REQ-014). */
 export function ProvActivityNode({ data }: NodeProps<ProvFlowNode>) {
   const { prov, isSelected, isDimmed, isFocusRoot } = data;
   const hasFindings = prov.findings.length > 0;
   const ringClass = isSelected
-    ? "ring-2 ring-sky-400 border-sky-300"
+    ? "border-primary ring-2 ring-primary/25"
     : hasFindings
-      ? "border-rose-400/80"
-      : "border-sky-400/60";
+      ? "border-finding-high"
+      : "border-prov-activity-border";
 
   return (
     <div
-      className={`relative w-[236px] min-h-[76px] rounded-sm border-2 bg-sky-950/70 px-3 py-2 shadow-md transition-opacity ${ringClass} ${
+      className={`relative w-[244px] min-h-[84px] rounded-[6px] border-2 bg-prov-activity-surface px-4 py-2.5 flex flex-col justify-center text-center transition-opacity ${ringClass} ${
         isDimmed ? "opacity-25" : "opacity-100"
       }`}
     >
-      <Handle
-        type="source"
-        position={Position.Left}
-        id="left-out"
-        className="!w-2 !h-2 !bg-sky-400 !border-slate-900"
-      />
-      <Handle
-        type="target"
-        position={Position.Right}
-        id="right-in"
-        className="!w-2 !h-2 !bg-sky-400 !border-slate-900"
-      />
-      <div className="flex items-center justify-between gap-1 text-[10px] font-mono uppercase tracking-wide text-sky-300">
-        <span>{prov.subType}</span>
+      <DualSideHandles dotClass="!bg-prov-activity" />
+      <div className="flex items-center justify-center gap-1.5 text-label font-medium text-prov-activity">
+        <span className="truncate">{prov.subType}</span>
         {isFocusRoot && (
-          <span className="px-1.5 rounded bg-sky-500/20 text-sky-200">Focus</span>
+          <span className="px-1.5 rounded-full bg-primary-container text-on-primary-container font-medium">
+            Focus
+          </span>
         )}
       </div>
-      <div className="text-xs font-semibold text-slate-100 leading-snug line-clamp-2 mt-0.5">
+      <div className="font-headline text-body font-semibold text-ink leading-snug line-clamp-2 mt-0.5">
         {prov.label}
       </div>
       <FindingBadges codes={[...new Set(prov.findings.map((f) => f.ruleCode))]} />
@@ -101,29 +115,29 @@ export function ProvActivityNode({ data }: NodeProps<ProvFlowNode>) {
   );
 }
 
-/** W3C PROV Agent rendered as a classic house/pentagon silhouette (REQ-006). */
+/** W3C PROV Agent rendered as a soft violet house/pentagon silhouette (REQ-006, REQ-014). */
 export function ProvAgentNode({ data }: NodeProps<ProvFlowNode>) {
   const { prov, isSelected, isDimmed, isFocusRoot } = data;
   const isAi = prov.subType === "SoftwareAgent";
-  const strokeColor = isSelected ? "#38bdf8" : isAi ? "#34d399" : "#a78bfa";
-  const fillColor = isAi ? "rgba(6, 78, 59, 0.72)" : "rgba(46, 16, 101, 0.72)";
+  const agentColors = PROV_NODE_COLORS.agent;
+  const strokeColor = isSelected ? "#2F6A4F" : agentColors.stroke;
 
   return (
     <div
-      className={`relative w-[196px] h-[76px] flex flex-col justify-end px-3 pb-2.5 pt-5 transition-opacity ${
+      className={`relative w-[208px] h-[84px] flex flex-col justify-end text-center px-3 pb-2.5 pt-5 transition-opacity ${
         isDimmed ? "opacity-25" : "opacity-100"
       }`}
     >
       <svg
         aria-hidden="true"
-        viewBox="0 0 196 76"
-        className="absolute inset-0 w-full h-full pointer-events-none drop-shadow"
+        viewBox="0 0 208 84"
+        className="absolute inset-0 w-full h-full pointer-events-none"
       >
         <polygon
-          points="98,2 194,22 194,74 2,74 2,22"
-          fill={fillColor}
+          points="104,2 206,22 206,82 2,82 2,22"
+          fill={agentColors.surface}
           stroke={strokeColor}
-          strokeWidth={isSelected ? 3 : 2}
+          strokeWidth={isSelected ? 2.5 : 1.75}
         />
       </svg>
 
@@ -131,24 +145,36 @@ export function ProvAgentNode({ data }: NodeProps<ProvFlowNode>) {
         type="source"
         position={Position.Left}
         id="left-out"
-        className="!w-2 !h-2 !bg-violet-400 !border-slate-900 !top-[62%]"
+        className="!w-2 !h-2 !bg-prov-agent !border-surface-card !top-[62%]"
+      />
+      <Handle
+        type="target"
+        position={Position.Left}
+        id="left-in"
+        className="!w-2 !h-2 !bg-prov-agent !border-surface-card !top-[62%]"
       />
       <Handle
         type="target"
         position={Position.Right}
         id="right-in"
-        className="!w-2 !h-2 !bg-violet-400 !border-slate-900 !top-[62%]"
+        className="!w-2 !h-2 !bg-prov-agent !border-surface-card !top-[62%]"
+      />
+      <Handle
+        type="source"
+        position={Position.Right}
+        id="right-out"
+        className="!w-2 !h-2 !bg-prov-agent !border-surface-card !top-[62%]"
       />
 
-      <div className="relative z-10 flex items-center justify-between gap-1 text-[10px] font-mono uppercase tracking-wide">
-        <span className={isAi ? "text-emerald-300" : "text-violet-300"}>
-          {isAi ? "SoftwareAgent · AI" : "Person"}
-        </span>
+      <div className="relative z-10 flex items-center justify-center gap-1 text-label font-medium text-prov-agent">
+        <span>{isAi ? "AI Assistant" : "Person"}</span>
         {isFocusRoot && (
-          <span className="px-1 rounded bg-sky-500/20 text-sky-200">Focus</span>
+          <span className="px-1.5 rounded-full bg-primary-container text-on-primary-container font-medium">
+            Focus
+          </span>
         )}
       </div>
-      <div className="relative z-10 text-xs font-semibold text-slate-100 truncate mt-0.5">
+      <div className="relative z-10 font-headline text-body font-semibold text-ink truncate mt-0.5">
         {prov.label}
       </div>
     </div>

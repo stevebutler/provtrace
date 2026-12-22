@@ -1,3 +1,4 @@
+import { getNodeKindStyle, getRelationStyle } from "./provColors";
 import type { GraphFocusMode, UnifiedProvEdge, UnifiedProvNode } from "./provGraphModel";
 
 export interface ProvInspectorProps {
@@ -12,6 +13,42 @@ export interface ProvInspectorProps {
   onClearSelection: () => void;
 }
 
+function formatAttributeValue(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return JSON.stringify(value);
+}
+
+function RelationPill({
+  edge,
+  onSelectEdge,
+}: {
+  edge: UnifiedProvEdge;
+  onSelectEdge: (edgeId: string) => void;
+}) {
+  const style = getRelationStyle(edge.relationType);
+  return (
+    <button
+      type="button"
+      onClick={() => onSelectEdge(edge.edgeId)}
+      style={{
+        backgroundColor: style.surface,
+        borderColor: style.stroke,
+        color: style.stroke,
+      }}
+      className="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-label font-medium hover:brightness-95 cursor-pointer shrink-0"
+    >
+      {edge.relationType}
+    </button>
+  );
+}
+
+/**
+ * Full-width horizontal Inspector displayed underneath the graph canvas with
+ * relation badges color-matched 1:1 to graph edges (REQ-006, REQ-014).
+ */
 export function ProvInspector({
   selectedNode,
   selectedEdge,
@@ -26,65 +63,98 @@ export function ProvInspector({
   if (selectedEdge) {
     const subject = allNodes.get(selectedEdge.subjectId);
     const object = allNodes.get(selectedEdge.objectId);
+    const relStyle = getRelationStyle(selectedEdge.relationType);
+    const subjectStyle = subject ? getNodeKindStyle(subject.kind) : null;
+    const objectStyle = object ? getNodeKindStyle(object.kind) : null;
+    const attrEntries = Object.entries(selectedEdge.attributes);
+
     return (
       <aside
         aria-label="Edge inspector"
-        className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-4 text-xs"
+        className="rounded-[8px] border border-outline-subtle bg-surface-card p-5 text-body text-ink"
       >
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <span className="font-mono uppercase text-[10px] text-sky-400">prov:Relation</span>
-            <h3 className="text-sm font-semibold text-slate-100 mt-0.5">
-              prov:{selectedEdge.relationType}
-            </h3>
-            {selectedEdge.role && (
-              <p className="font-mono text-slate-400 mt-0.5">role: {selectedEdge.role}</p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-4 space-y-2 lg:border-r lg:border-outline-subtle lg:pr-5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1.5">
+                <div className="text-label font-medium text-ink-muted">prov:Relation</div>
+                <span
+                  style={{
+                    backgroundColor: relStyle.surface,
+                    borderColor: relStyle.stroke,
+                    color: relStyle.stroke,
+                  }}
+                  className="inline-flex items-center rounded-full border px-3 py-0.5 font-mono text-label font-medium"
+                >
+                  prov:{selectedEdge.relationType}
+                </span>
+                {selectedEdge.role && (
+                  <p className="font-mono text-label text-ink-muted">role: {selectedEdge.role}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClearSelection}
+                className="px-2.5 py-1 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink hover:bg-surface-low cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 space-y-2 lg:border-r lg:border-outline-subtle lg:pr-5">
+            <div className="text-label font-medium text-ink-muted">Connected Nodes</div>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => onSelectNode(selectedEdge.subjectId)}
+                className="w-full text-left rounded-[6px] border border-outline-subtle bg-surface-low px-3 py-2 hover:border-primary cursor-pointer"
+              >
+                <div className="text-label text-ink-muted">
+                  From ·{" "}
+                  <span style={{ color: subjectStyle?.text }}>
+                    {subject?.subType ?? "Node"}
+                  </span>
+                </div>
+                <div className="font-medium text-body text-ink mt-0.5">
+                  {subject?.label ?? selectedEdge.subjectId}
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectNode(selectedEdge.objectId)}
+                className="w-full text-left rounded-[6px] border border-outline-subtle bg-surface-low px-3 py-2 hover:border-primary cursor-pointer"
+              >
+                <div className="text-label text-ink-muted">
+                  To ·{" "}
+                  <span style={{ color: objectStyle?.text }}>
+                    {object?.subType ?? "Node"}
+                  </span>
+                </div>
+                <div className="font-medium text-body text-ink mt-0.5">
+                  {object?.label ?? selectedEdge.objectId}
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 space-y-2">
+            <div className="text-label font-medium text-ink-muted">Attributes</div>
+            {attrEntries.length > 0 ? (
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-label">
+                {attrEntries.map(([key, value]) => (
+                  <div key={key} className="contents">
+                    <dt className="text-ink-muted font-medium">{key}</dt>
+                    <dd className="min-w-0 font-mono text-ink break-words">
+                      {formatAttributeValue(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-label text-ink-muted">No attributes recorded.</p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClearSelection}
-            className="px-2 py-1 rounded border border-slate-700 text-slate-300 hover:bg-slate-800 cursor-pointer"
-          >
-            Close
-          </button>
-        </div>
-
-        <div className="space-y-2">
-          <div className="text-slate-400 font-medium">Subject (From)</div>
-          <button
-            type="button"
-            onClick={() => onSelectNode(selectedEdge.subjectId)}
-            className="w-full text-left rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 hover:border-sky-500/60 cursor-pointer"
-          >
-            <div className="font-mono text-[10px] text-slate-400">
-              {subject?.subType ?? "Node"} · {selectedEdge.subjectId}
-            </div>
-            <div className="font-medium text-slate-100 mt-0.5">
-              {subject?.label ?? selectedEdge.subjectId}
-            </div>
-          </button>
-
-          <div className="text-slate-400 font-medium pt-1">Object (To)</div>
-          <button
-            type="button"
-            onClick={() => onSelectNode(selectedEdge.objectId)}
-            className="w-full text-left rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 hover:border-sky-500/60 cursor-pointer"
-          >
-            <div className="font-mono text-[10px] text-slate-400">
-              {object?.subType ?? "Node"} · {selectedEdge.objectId}
-            </div>
-            <div className="font-medium text-slate-100 mt-0.5">
-              {object?.label ?? selectedEdge.objectId}
-            </div>
-          </button>
-        </div>
-
-        <div className="space-y-1">
-          <div className="text-slate-400 font-medium">Attributes</div>
-          <pre className="rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px] text-slate-300 overflow-x-auto">
-            {JSON.stringify(selectedEdge.attributes, null, 2)}
-          </pre>
         </div>
       </aside>
     );
@@ -94,193 +164,212 @@ export function ProvInspector({
     return (
       <aside
         aria-label="Inspector empty state"
-        className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-3 text-xs text-slate-300"
+        className="rounded-[8px] border border-outline-subtle bg-surface-card px-5 py-4 flex flex-wrap items-center justify-between gap-4 text-body text-ink-muted"
       >
-        <h3 className="text-sm font-semibold text-slate-100">Inspector</h3>
-        <p className="text-slate-400 leading-relaxed">
-          Click any <strong className="text-slate-200">node</strong> or{" "}
-          <strong className="text-slate-200">edge</strong> to inspect its W3C PROV metadata, active
-          governance findings, and qualified relations.
+        <p>
+          Click any <strong className="font-semibold text-ink">node</strong> or{" "}
+          <strong className="font-semibold text-ink">edge</strong> to inspect its W3C PROV
+          metadata, findings, and relations. Right-click a node for{" "}
+          <strong className="font-semibold text-ink">1-Hop</strong> or{" "}
+          <strong className="font-semibold text-ink">Full Lineage</strong> focus.
         </p>
-        <p className="text-slate-400 leading-relaxed">
-          Right-click any node (or use the focus controls once selected) to narrow the view to{" "}
-          <strong className="text-slate-200">1-Hop</strong> or{" "}
-          <strong className="text-slate-200">Full Lineage</strong>.
-        </p>
-        <div className="pt-2 border-t border-slate-800 space-y-1.5 text-[11px]">
-          <div className="font-semibold text-slate-200">W3C PROV Shapes</div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-4 h-2.5 rounded-full border border-amber-400 bg-amber-950" />
-            <span>Entity (Spec, Issue, PR, Release, Evidence, Env)</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-4 h-2.5 rounded-xs border border-sky-400 bg-sky-950" />
-            <span>Activity (Commit, Review, Verify, Approval, Deploy)</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-4 h-2.5 border border-violet-400 bg-violet-950" />
-            <span>Agent (Person · dashed violet = actedOnBehalfOf)</span>
-          </div>
+        <div className="flex flex-wrap items-center gap-3 text-label text-ink">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 h-3 rounded-full border border-prov-entity-border bg-prov-entity-surface" />
+            Entity
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 h-3 rounded-[2px] border border-prov-activity-border bg-prov-activity-surface" />
+            Activity
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 h-3 border border-prov-agent-border bg-prov-agent-surface" style={{ clipPath: "polygon(50% 0%, 100% 35%, 100% 100%, 0% 100%, 0% 35%)" }} />
+            Agent
+          </span>
         </div>
       </aside>
     );
   }
 
+  const nodeStyle = getNodeKindStyle(selectedNode.kind);
   const outgoing = allEdges.filter((e) => e.subjectId === selectedNode.nodeId);
   const incoming = allEdges.filter((e) => e.objectId === selectedNode.nodeId);
+  const attrEntries: Array<[string, unknown]> = [
+    ...(selectedNode.createdAt ? ([["createdAt", selectedNode.createdAt]] as Array<[string, unknown]>) : []),
+    ...(selectedNode.startedAt ? ([["startedAt", selectedNode.startedAt]] as Array<[string, unknown]>) : []),
+    ...(selectedNode.endedAt ? ([["endedAt", selectedNode.endedAt]] as Array<[string, unknown]>) : []),
+    ...Object.entries(selectedNode.attributes),
+  ];
 
   return (
     <aside
       aria-label="Node inspector"
-      className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-4 text-xs"
+      className="rounded-[8px] border border-outline-subtle bg-surface-card p-5 text-body text-ink"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <span className="font-mono uppercase text-[10px] text-sky-400">
-            prov:{selectedNode.kind} · {selectedNode.subType}
-          </span>
-          <h3 className="text-sm font-semibold text-slate-100 mt-0.5 break-words">
-            {selectedNode.label}
-          </h3>
-          <p className="font-mono text-[11px] text-slate-400 break-all mt-0.5">
-            {selectedNode.nodeId}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClearSelection}
-          className="px-2 py-1 rounded border border-slate-700 text-slate-300 hover:bg-slate-800 cursor-pointer shrink-0"
-        >
-          Close
-        </button>
-      </div>
-
-      {/* Persistent focus actions mirroring the right-click context menu */}
-      <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          onClick={() => onSetFocus(selectedNode.nodeId, "1hop")}
-          className={`px-2.5 py-1 rounded-md border font-medium cursor-pointer ${
-            focusMode === "1hop"
-              ? "border-sky-400 bg-sky-500/20 text-sky-200"
-              : "border-slate-700 bg-slate-950 text-slate-200 hover:border-slate-500"
-          }`}
-        >
-          Focus 1-Hop
-        </button>
-        <button
-          type="button"
-          onClick={() => onSetFocus(selectedNode.nodeId, "lineage")}
-          className={`px-2.5 py-1 rounded-md border font-medium cursor-pointer ${
-            focusMode === "lineage"
-              ? "border-sky-400 bg-sky-500/20 text-sky-200"
-              : "border-slate-700 bg-slate-950 text-slate-200 hover:border-slate-500"
-          }`}
-        >
-          Full Lineage
-        </button>
-        {focusMode !== "all" && (
-          <button
-            type="button"
-            onClick={() => onSetFocus(selectedNode.nodeId, "all")}
-            className="px-2.5 py-1 rounded-md border border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500 cursor-pointer"
-          >
-            Show All
-          </button>
-        )}
-      </div>
-
-      {selectedNode.findings.length > 0 && (
-        <div className="space-y-2 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3">
-          <div className="font-semibold text-rose-300">
-            Active Governance Findings ({selectedNode.findings.length})
-          </div>
-          {selectedNode.findings.map((f, idx) => (
-            <div key={`${f.ruleCode}-${idx}`} className="space-y-0.5">
-              <div className="font-mono text-rose-200 font-semibold">
-                {f.ruleCode}: {f.ruleName}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Column 1: Identity, findings & focus controls */}
+        <div className="lg:col-span-4 space-y-3 lg:border-r lg:border-outline-subtle lg:pr-5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  style={{
+                    backgroundColor: nodeStyle.surface,
+                    borderColor: nodeStyle.stroke,
+                    color: nodeStyle.text,
+                  }}
+                  className="inline-flex items-center px-2 py-0.5 rounded-[6px] border text-label font-medium"
+                >
+                  {nodeStyle.label}
+                </span>
+                <span className="text-label text-ink-muted">{selectedNode.subType}</span>
               </div>
-              <p className="text-slate-300 leading-relaxed">{f.detail}</p>
+              <h3 className="font-headline text-title font-semibold text-ink leading-snug">
+                {selectedNode.label}
+              </h3>
+              <p className="font-mono text-label text-ink-muted break-all">{selectedNode.nodeId}</p>
             </div>
-          ))}
+            <button
+              type="button"
+              onClick={onClearSelection}
+              className="shrink-0 px-2.5 py-1 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink hover:bg-surface-low cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+
+          {selectedNode.findings.length > 0 && (
+            <div className="space-y-2">
+              {selectedNode.findings.map((f, idx) => (
+                <div
+                  key={`${f.ruleCode}-${idx}`}
+                  className="rounded-[6px] border border-finding-high bg-finding-high-surface p-2.5 space-y-1 text-label"
+                >
+                  <div className="font-mono font-semibold text-finding-high">
+                    {f.ruleCode} · {f.severity}
+                  </div>
+                  <p className="text-ink leading-relaxed">{f.detail}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onSetFocus(selectedNode.nodeId, "1hop")}
+              className={`px-2.5 py-1 rounded-[6px] border text-label font-medium cursor-pointer ${
+                focusMode === "1hop"
+                  ? "border-primary bg-primary text-on-primary"
+                  : "border-outline bg-surface-card text-ink hover:bg-surface-low"
+              }`}
+            >
+              1-Hop
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetFocus(selectedNode.nodeId, "lineage")}
+              className={`px-2.5 py-1 rounded-[6px] border text-label font-medium cursor-pointer ${
+                focusMode === "lineage"
+                  ? "border-primary bg-primary text-on-primary"
+                  : "border-outline bg-surface-card text-ink hover:bg-surface-low"
+              }`}
+            >
+              Full Lineage
+            </button>
+            {focusMode !== "all" && (
+              <button
+                type="button"
+                onClick={() => onSetFocus(selectedNode.nodeId, "all")}
+                className="px-2.5 py-1 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink-muted hover:text-ink hover:bg-surface-low cursor-pointer"
+              >
+                Show All
+              </button>
+            )}
+          </div>
         </div>
-      )}
 
-      {(selectedNode.startedAt || selectedNode.endedAt || selectedNode.createdAt) && (
-        <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 font-mono text-[11px] text-slate-300 space-y-0.5">
-          {selectedNode.createdAt && <div>createdAt: {selectedNode.createdAt}</div>}
-          {selectedNode.startedAt && <div>startedAt: {selectedNode.startedAt}</div>}
-          {selectedNode.endedAt && <div>endedAt: {selectedNode.endedAt}</div>}
+        {/* Column 2: Attributes */}
+        <div className="lg:col-span-4 space-y-2 lg:border-r lg:border-outline-subtle lg:pr-5">
+          <div className="text-label font-medium text-ink-muted">Attributes</div>
+          {attrEntries.length > 0 ? (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-label items-baseline">
+              {attrEntries.map(([key, value]) => (
+                <div key={key} className="contents">
+                  <dt className="text-ink-muted font-medium">{key}</dt>
+                  <dd className="min-w-0 font-mono text-ink break-words">
+                    {formatAttributeValue(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-label text-ink-muted">No attributes recorded.</p>
+          )}
         </div>
-      )}
 
-      <div className="space-y-2">
-        <div className="text-slate-400 font-medium">Outgoing Relations ({outgoing.length})</div>
-        {outgoing.length > 0 ? (
-          <ul className="space-y-1">
-            {outgoing.map((edge) => {
-              const target = allNodes.get(edge.objectId);
-              return (
-                <li key={edge.edgeId} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onSelectEdge(edge.edgeId)}
-                    className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 hover:bg-slate-700 cursor-pointer shrink-0"
-                  >
-                    {edge.relationType}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSelectNode(edge.objectId)}
-                    className="text-left text-slate-200 hover:text-sky-300 truncate cursor-pointer"
-                  >
-                    → {target?.label ?? edge.objectId}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-slate-500">None</p>
-        )}
-      </div>
+        {/* Column 3: Outgoing & Incoming W3C PROV Relations */}
+        <div className="lg:col-span-4 space-y-3">
+          <div className="text-label font-medium text-ink-muted">W3C PROV Relations</div>
 
-      <div className="space-y-2">
-        <div className="text-slate-400 font-medium">Incoming Relations ({incoming.length})</div>
-        {incoming.length > 0 ? (
-          <ul className="space-y-1">
-            {incoming.map((edge) => {
-              const source = allNodes.get(edge.subjectId);
-              return (
-                <li key={edge.edgeId} className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => onSelectNode(edge.subjectId)}
-                    className="text-left text-slate-200 hover:text-sky-300 truncate cursor-pointer"
-                  >
-                    {source?.label ?? edge.subjectId} →
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSelectEdge(edge.edgeId)}
-                    className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 hover:bg-slate-700 cursor-pointer shrink-0"
-                  >
-                    {edge.relationType}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="text-slate-500">None</p>
-        )}
-      </div>
+          <div className="grid grid-cols-[76px_1fr] gap-x-2 gap-y-2 items-start text-label">
+            <span className="text-ink-muted font-medium pt-0.5">Outgoing</span>
+            {outgoing.length > 0 ? (
+              <ul className="space-y-1.5">
+                {outgoing.map((edge) => {
+                  const target = allNodes.get(edge.objectId);
+                  const targetStyle = target ? getNodeKindStyle(target.kind) : null;
+                  return (
+                    <li key={edge.edgeId} className="flex flex-wrap items-center gap-1.5">
+                      <RelationPill edge={edge} onSelectEdge={onSelectEdge} />
+                      <span aria-hidden="true" className="text-ink-muted">
+                        →
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectNode(edge.objectId)}
+                        style={{ color: targetStyle?.text }}
+                        className="text-left font-mono hover:underline break-words cursor-pointer"
+                      >
+                        {target?.label ?? edge.objectId}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <span className="text-ink-muted pt-0.5">None</span>
+            )}
 
-      <div className="space-y-1">
-        <div className="text-slate-400 font-medium">Attributes</div>
-        <pre className="rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px] text-slate-300 overflow-x-auto">
-          {JSON.stringify(selectedNode.attributes, null, 2)}
-        </pre>
+            <span className="text-ink-muted font-medium pt-0.5">Incoming</span>
+            {incoming.length > 0 ? (
+              <ul className="space-y-1.5">
+                {incoming.map((edge) => {
+                  const source = allNodes.get(edge.subjectId);
+                  const sourceStyle = source ? getNodeKindStyle(source.kind) : null;
+                  return (
+                    <li key={edge.edgeId} className="flex flex-wrap items-center gap-1.5">
+                      <RelationPill edge={edge} onSelectEdge={onSelectEdge} />
+                      <span aria-hidden="true" className="text-ink-muted">
+                        ←
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectNode(edge.subjectId)}
+                        style={{ color: sourceStyle?.text }}
+                        className="text-left font-mono hover:underline break-words cursor-pointer"
+                      >
+                        {source?.label ?? edge.subjectId}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <span className="text-ink-muted pt-0.5">None</span>
+            )}
+          </div>
+        </div>
       </div>
     </aside>
   );

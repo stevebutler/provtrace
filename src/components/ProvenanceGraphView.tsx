@@ -3,6 +3,7 @@ import {
   Controls,
   MarkerType,
   MiniMap,
+  type OnNodeDrag,
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
@@ -16,11 +17,14 @@ import { buildDefaultGovernanceRules } from "../../convex/lib/defaultRules";
 import { buildPyLedgerShowcaseSeed } from "../../convex/lib/pyledgerSeed";
 import { evaluateGovernanceRules, type GovernanceFinding } from "../../convex/lib/ruleEngine";
 import {
-  computeElkPositions,
+  computeElkLayout,
+  type ElkPoint,
+  isForwardChronologicalRelation,
   type ProvFlowEdge,
   type ProvFlowNode,
 } from "../graph/elkLayout";
-import { getRelationColor, PROV_EDGE_TYPES } from "../graph/ProvEdge";
+import { getNodeKindStyle, getRelationColor } from "../graph/provColors";
+import { PROV_EDGE_TYPES } from "../graph/ProvEdge";
 import {
   type GraphFilterPreset,
   type GraphFocusMode,
@@ -77,9 +81,9 @@ function ProvenanceGraphCanvas({
   );
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
-  const [positions, setPositions] = useState<Map<string, { x: number; y: number }>>(
-    () => new Map(),
-  );
+  const [positions, setPositions] = useState<Map<string, ElkPoint>>(() => new Map());
+  const [edgeRoutes, setEdgeRoutes] = useState<Map<string, ElkPoint[]>>(() => new Map());
+  const [draggedNodeIds, setDraggedNodeIds] = useState<Set<string>>(() => new Set());
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const [layoutRetryToken, setLayoutRetryToken] = useState(0);
 
@@ -137,10 +141,12 @@ function ProvenanceGraphCanvas({
   useEffect(() => {
     let cancelled = false;
     setLayoutError(null);
-    void computeElkPositions(projected.nodes, projected.edges)
-      .then((nextPositions) => {
+    setDraggedNodeIds(new Set());
+    void computeElkLayout(projected.nodes, projected.edges)
+      .then(({ positions: nextPositions, edgeRoutes: nextRoutes }) => {
         if (cancelled) return;
         setPositions(nextPositions);
+        setEdgeRoutes(nextRoutes);
         requestAnimationFrame(() => {
           if (cancelled) return;
           void fitView({ padding: 0.14, duration: 250 });
@@ -206,46 +212,60 @@ function ProvenanceGraphCanvas({
 
     setFlowNodes((prev) => {
       const prevPos = new Map(prev.map((n) => [n.id, n.position]));
-      return projected.nodes.map((node, index) => ({
-        id: node.nodeId,
-        type: nodeTypeKey(node.kind),
-        position: positions.get(node.nodeId) ?? prevPos.get(node.nodeId) ?? {
-          x: (index % 4) * 280,
-          y: Math.floor(index / 4) * 120,
-        },
-        data: {
-          prov: node,
-          isSelected: selectedNodeId === node.nodeId,
-          isDimmed: hasHighlight && !highlightedNodeIds.has(node.nodeId),
-          isFocusRoot: focusNodeId === node.nodeId && focusMode !== "all",
-        },
-      }));
+      return projected.nodes.map((node, index) => {
+        const keepDraggedPos = draggedNodeIds.has(node.nodeId) && prevPos.has(node.nodeId);
+        const position = keepDraggedPos
+          ? prevPos.get(node.nodeId)!
+          : (positions.get(node.nodeId) ??
+            prevPos.get(node.nodeId) ?? {
+              x: (index % 4) * 280,
+              y: Math.floor(index / 4) * 120,
+            });
+        return {
+          id: node.nodeId,
+          type: nodeTypeKey(node.kind),
+          position,
+          data: {
+            prov: node,
+            isSelected: selectedNodeId === node.nodeId,
+            isDimmed: hasHighlight && !highlightedNodeIds.has(node.nodeId),
+            isFocusRoot: focusNodeId === node.nodeId && focusMode !== "all",
+          },
+        };
+      });
     });
+
+    const showLabelByDefault = projected.edges.length <= 28;
 
     setFlowEdges(
       projected.edges.map((edge) => {
         const isSelected = selectedEdgeId === edge.edgeId;
         const isHighlighted = highlightedEdgeIds.has(edge.edgeId);
         const color = getRelationColor(edge.relationType);
+        const forward = isForwardChronologicalRelation(edge.relationType);
+        const edgeDragged =
+          draggedNodeIds.has(edge.subjectId) || draggedNodeIds.has(edge.objectId);
         return {
           id: edge.edgeId,
           source: edge.subjectId,
           target: edge.objectId,
-          sourceHandle: "left-out",
-          targetHandle: "right-in",
+          sourceHandle: forward ? "right-out" : "left-out",
+          targetHandle: forward ? "left-in" : "right-in",
           type: "provEdge",
           animated: isSelected || (isHighlighted && edge.relationType === "actedOnBehalfOf"),
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            width: 16,
-            height: 16,
-            color: isSelected || isHighlighted ? color : "#64748b",
+            width: 14,
+            height: 14,
+            color,
           },
           data: {
             prov: edge,
             isSelected,
             isHighlighted,
             isDimmed: hasHighlight && !isHighlighted,
+            waypoints: edgeDragged ? undefined : edgeRoutes.get(edge.edgeId),
+            showLabelByDefault,
             onSelectEdge: handleSelectEdge,
           },
         };
@@ -255,6 +275,8 @@ function ProvenanceGraphCanvas({
     projected.nodes,
     projected.edges,
     positions,
+    edgeRoutes,
+    draggedNodeIds,
     selectedNodeId,
     selectedEdgeId,
     focusNodeId,
@@ -295,6 +317,15 @@ function ProvenanceGraphCanvas({
     [],
   );
 
+  const handleNodeDragStart: OnNodeDrag<ProvFlowNode> = useCallback((_event, node) => {
+    setDraggedNodeIds((prev) => {
+      if (prev.has(node.id)) return prev;
+      const next = new Set(prev);
+      next.add(node.id);
+      return next;
+    });
+  }, []);
+
   const selectedNode: UnifiedProvNode | null = selectedNodeId
     ? allNodesMap.get(selectedNodeId) ?? null
     : null;
@@ -303,35 +334,79 @@ function ProvenanceGraphCanvas({
     : null;
 
   return (
-    <div className="space-y-3">
-      {/* Toolbar: Presets, focus mode & live counts */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Release filter">
-          {PRESETS.map((p) => {
-            const active = preset === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  setPreset(p.id);
-                  setFocusMode("all");
-                  setFocusNodeId(null);
-                  setContextMenu(null);
-                }}
-                className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-                  active
-                    ? "bg-sky-500 text-slate-950"
-                    : "bg-slate-950/70 text-slate-300 border border-slate-800 hover:border-slate-600"
-                }`}
-              >
-                {p.label}
-              </button>
-            );
-          })}
+    <div className="space-y-4">
+      {/* Guided Onboarding Strip + W3C PROV Legend + Release Filters */}
+      <section
+        aria-label="Graph guide and release filters"
+        className="rounded-[8px] border border-outline-subtle bg-surface-low px-4 py-3 space-y-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-body text-ink">
+              Trace how <strong className="font-semibold">PyLedger</strong> changes flow
+              left-to-right from requirement to release.
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5 pl-3 border-l border-outline-subtle text-label font-medium">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-prov-entity-surface border border-prov-entity-border text-prov-entity">
+                <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true">
+                  <ellipse cx="7" cy="5" rx="6" ry="4" fill={getNodeKindStyle("entity").accent} />
+                </svg>
+                Entity
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-prov-activity-surface border border-prov-activity-border text-prov-activity">
+                <svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true">
+                  <rect x="1" y="1" width="10" height="8" rx="1.5" fill={getNodeKindStyle("activity").accent} />
+                </svg>
+                Activity
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-prov-agent-surface border border-prov-agent-border text-prov-agent">
+                <svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true">
+                  <polygon points="1,3.5 6,0.5 11,3.5 11,9.5 1,9.5" fill={getNodeKindStyle("agent").accent} />
+                </svg>
+                Agent
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-finding-high-surface border border-finding-high text-finding-high">
+                Finding
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-label text-ink-muted">
+            <span className="font-mono tabular-nums">
+              {projected.nodes.length}/{projected.totalNodes} nodes · {projected.edges.length} edges
+            </span>
+            <span className="px-2 py-0.5 rounded-[6px] border border-outline-subtle bg-surface-card text-ink">
+              {dataSourceLabel}
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-subtle">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Release filter">
+            {PRESETS.map((p) => {
+              const active = preset === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setPreset(p.id);
+                    setFocusMode("all");
+                    setFocusNodeId(null);
+                    setContextMenu(null);
+                  }}
+                  className={`px-3 py-1 rounded-[6px] text-label font-medium border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-primary border-primary text-on-primary"
+                      : "bg-surface-card text-ink border-outline hover:bg-surface-container"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+
           {focusMode !== "all" && focusNodeId && (
             <button
               type="button"
@@ -339,144 +414,137 @@ function ProvenanceGraphCanvas({
                 setFocusMode("all");
                 setFocusNodeId(null);
               }}
-              className="px-2 py-0.5 rounded border border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+              className="px-2.5 py-1 rounded-[6px] border border-primary bg-primary-container text-label font-medium text-on-primary-container hover:opacity-90 cursor-pointer"
             >
               Clear {focusMode === "1hop" ? "1-Hop" : "Lineage"} Focus ×
             </button>
           )}
-          <span className="font-mono">
-            {projected.nodes.length}/{projected.totalNodes} nodes · {projected.edges.length} edges
-          </span>
-          <span className="px-2 py-0.5 rounded border border-slate-700 bg-slate-950 text-slate-300">
-            {dataSourceLabel}
-          </span>
         </div>
-      </div>
+      </section>
 
       {layoutError && (
         <div
           role="alert"
-          className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200"
+          className="rounded-[8px] border border-finding-high bg-finding-high-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-label text-finding-high"
         >
           <span>Using fallback grid layout: {layoutError}</span>
           <button
             type="button"
             onClick={() => setLayoutRetryToken((n) => n + 1)}
-            className="px-2.5 py-1 rounded border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 font-medium cursor-pointer"
+            className="px-3 py-1 rounded-[6px] border border-finding-high bg-surface-card text-finding-high hover:bg-surface-low font-medium cursor-pointer"
           >
             Retry Layout
           </button>
         </div>
       )}
 
-      {/* Main workspace: React Flow canvas + Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-start">
-        <div
-          ref={containerRef}
-          className="relative h-[560px] lg:h-[640px] rounded-xl border border-slate-800 bg-slate-950 overflow-hidden"
-        >
-          <ReactFlow
-            nodes={flowNodes}
-            edges={flowEdges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            nodeTypes={PROV_NODE_TYPES}
-            edgeTypes={PROV_EDGE_TYPES}
-            onNodeClick={(_evt, node) => handleSelectNode(node.id)}
-            onEdgeClick={(_evt, edge) => handleSelectEdge(edge.id)}
-            onNodeContextMenu={handleNodeContextMenu}
-            onPaneClick={() => {
-              setSelectedNodeId(null);
-              setSelectedEdgeId(null);
-              setContextMenu(null);
-            }}
-            fitView
-            minZoom={0.2}
-            maxZoom={1.8}
-            proOptions={{ hideAttribution: true }}
-          >
-            <Background color="#1e293b" gap={20} size={1} />
-            <Controls className="!bg-slate-900 !border-slate-700 [&>button]:!bg-slate-900 [&>button]:!border-slate-700 [&>button]:!fill-slate-200 hover:[&>button]:!bg-slate-800" />
-            <MiniMap
-              pannable
-              zoomable
-              className="!bg-slate-900/90 !border !border-slate-700"
-              maskColor="rgba(2, 6, 23, 0.72)"
-              nodeColor={(n) => {
-                const prov = (n.data as ProvFlowNode["data"] | undefined)?.prov;
-                if (!prov) return "#64748b";
-                if (prov.findings.length > 0) return "#fb7185";
-                if (prov.kind === "entity") return "#f59e0b";
-                if (prov.kind === "activity") return "#38bdf8";
-                return "#a78bfa";
-              }}
-            />
-          </ReactFlow>
-
-          {contextMenu && (
-            <div
-              role="menu"
-              aria-label={`Actions for ${contextMenu.label}`}
-              style={{ left: contextMenu.x, top: contextMenu.y }}
-              className="absolute z-30 w-52 rounded-lg border border-slate-700 bg-slate-900/95 p-1.5 shadow-xl text-xs space-y-0.5 backdrop-blur"
-            >
-              <div className="px-2 py-1 text-[10px] font-mono text-slate-400 truncate border-b border-slate-800 mb-1">
-                {contextMenu.nodeId}
-              </div>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => handleSetFocus(contextMenu.nodeId, "1hop")}
-                className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-800 text-slate-100 cursor-pointer"
-              >
-                Focus 1-Hop Neighborhood
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => handleSetFocus(contextMenu.nodeId, "lineage")}
-                className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-800 text-slate-100 cursor-pointer"
-              >
-                Trace Full Lineage
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => handleSetFocus(contextMenu.nodeId, "all")}
-                className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-800 text-slate-300 cursor-pointer"
-              >
-                Reset Focus (Show All)
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(contextMenu.nodeId);
-                  setContextMenu(null);
-                }}
-                className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-800 text-slate-400 cursor-pointer"
-              >
-                Copy Node ID
-              </button>
-            </div>
-          )}
-        </div>
-
-        <ProvInspector
-          selectedNode={selectedNode}
-          selectedEdge={selectedEdge}
-          allNodes={allNodesMap}
-          allEdges={fullGraph.edges}
-          focusMode={focusMode}
-          onSelectNode={handleSelectNode}
-          onSelectEdge={handleSelectEdge}
-          onSetFocus={handleSetFocus}
-          onClearSelection={() => {
+      {/* Full-width light dot-grid React Flow canvas */}
+      <div
+        ref={containerRef}
+        className="relative h-[520px] lg:h-[580px] rounded-[8px] border border-outline-subtle bg-surface-card schematic-grid overflow-hidden"
+      >
+        <ReactFlow
+          nodes={flowNodes}
+          edges={flowEdges}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onNodeDragStart={handleNodeDragStart}
+          nodesConnectable={false}
+          nodeTypes={PROV_NODE_TYPES}
+          edgeTypes={PROV_EDGE_TYPES}
+          onNodeClick={(_evt, node) => handleSelectNode(node.id)}
+          onEdgeClick={(_evt, edge) => handleSelectEdge(edge.id)}
+          onNodeContextMenu={handleNodeContextMenu}
+          onPaneClick={() => {
             setSelectedNodeId(null);
             setSelectedEdgeId(null);
+            setContextMenu(null);
           }}
-        />
+          fitView
+          minZoom={0.2}
+          maxZoom={1.8}
+          proOptions={{ hideAttribution: true }}
+        >
+          <Background color="#D5CBC0" gap={20} size={1.2} />
+          <Controls className="!bg-surface-card !border !border-outline !rounded-[6px] !shadow-xs [&>button]:!bg-surface-card [&>button]:!border-b [&>button]:!border-outline-subtle [&>button:last-child]:!border-b-0 [&>button]:!fill-[#383226] [&>button]:!text-[#383226] hover:[&>button]:!bg-surface-low" />
+          <MiniMap
+            pannable
+            zoomable
+            className="!bg-surface-card/95 !border !border-outline !rounded-[6px]"
+            maskColor="rgba(255, 248, 242, 0.72)"
+            nodeColor={(n) => {
+              const prov = (n.data as ProvFlowNode["data"] | undefined)?.prov;
+              if (!prov) return "#83796B";
+              if (prov.findings.length > 0) return "#B91C1C";
+              return getNodeKindStyle(prov.kind).accent;
+            }}
+          />
+        </ReactFlow>
+
+        {contextMenu && (
+          <div
+            role="menu"
+            aria-label={`Actions for ${contextMenu.label}`}
+            style={{ left: contextMenu.x, top: contextMenu.y }}
+            className="absolute z-30 w-56 rounded-[8px] border border-outline bg-surface-card p-1.5 shadow-md text-label space-y-0.5"
+          >
+            <div className="px-2.5 py-1 font-mono text-ink-muted truncate border-b border-outline-subtle mb-1">
+              {contextMenu.nodeId}
+            </div>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleSetFocus(contextMenu.nodeId, "1hop")}
+              className="w-full text-left px-2.5 py-1.5 rounded-[6px] hover:bg-surface-low text-ink cursor-pointer"
+            >
+              Focus 1-Hop Neighborhood
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleSetFocus(contextMenu.nodeId, "lineage")}
+              className="w-full text-left px-2.5 py-1.5 rounded-[6px] hover:bg-surface-low text-ink cursor-pointer"
+            >
+              Trace Full Lineage
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleSetFocus(contextMenu.nodeId, "all")}
+              className="w-full text-left px-2.5 py-1.5 rounded-[6px] hover:bg-surface-low text-ink-muted cursor-pointer"
+            >
+              Reset Focus (Show All)
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                void navigator.clipboard?.writeText(contextMenu.nodeId);
+                setContextMenu(null);
+              }}
+              className="w-full text-left px-2.5 py-1.5 rounded-[6px] hover:bg-surface-low text-ink-muted cursor-pointer"
+            >
+              Copy Node ID
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Horizontal multi-column Inspector directly underneath the graph */}
+      <ProvInspector
+        selectedNode={selectedNode}
+        selectedEdge={selectedEdge}
+        allNodes={allNodesMap}
+        allEdges={fullGraph.edges}
+        focusMode={focusMode}
+        onSelectNode={handleSelectNode}
+        onSelectEdge={handleSelectEdge}
+        onSetFocus={handleSetFocus}
+        onClearSelection={() => {
+          setSelectedNodeId(null);
+          setSelectedEdgeId(null);
+        }}
+      />
     </div>
   );
 }
@@ -491,7 +559,7 @@ function ConvexProvenanceGraph({
 
   if (graph === undefined || evaluation === undefined) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-sm text-slate-400">
+      <div className="rounded-[8px] border border-outline-subtle bg-surface-card p-8 text-body text-ink-muted">
         Loading live W3C PROV showcase from Convex…
       </div>
     );

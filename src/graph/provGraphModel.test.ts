@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildDefaultGovernanceRules } from "../../convex/lib/defaultRules";
+import { PROV_RELATION_TYPES } from "../../convex/lib/provTypes";
 import { buildPyLedgerShowcaseSeed } from "../../convex/lib/pyledgerSeed";
 import { evaluateGovernanceRules } from "../../convex/lib/ruleEngine";
-import { computeElkPositions } from "./elkLayout";
+import { computeElkLayout, computeElkPositions } from "./elkLayout";
+import { PROV_RELATION_COLORS } from "./provColors";
+import { buildRoundedOrthogonalPath } from "./ProvEdge";
 import { projectProvGraph } from "./provGraphModel";
 
 describe("PROV Graph Projection & ELK Layout (REQ-006)", () => {
@@ -208,5 +211,97 @@ describe("Lazy ELK Loader (REQ-008)", () => {
     const retried = await computeFresh(projected.nodes, projected.edges);
     expect(constructorCalls).toBe(2);
     expect(retried.size).toBe(projected.nodes.length);
+  });
+});
+
+describe("Chronological ELK Routing & Unified Colors (REQ-014)", () => {
+  const seed = buildPyLedgerShowcaseSeed();
+  const evalResult = evaluateGovernanceRules(seed, buildDefaultGovernanceRules());
+
+  it("defines valid hex color styles for all 10 REQ-001 relation types", () => {
+    for (const rel of PROV_RELATION_TYPES) {
+      const style = PROV_RELATION_COLORS[rel];
+      expect(style).toBeDefined();
+      expect(style.stroke).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(style.surface).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    }
+  });
+
+  it("places PullRequestReview to the right of its PullRequest and emits edge waypoints", async () => {
+    for (const [preset, prId, reviewId] of [
+      ["v1.1.0-rc1", "entity:pr:12", "activity:pr-review:12"],
+      ["v1.0.1", "entity:pr:11", "activity:pr-review:11"],
+    ] as const) {
+      const projected = projectProvGraph(seed, evalResult.findings, {
+        preset,
+        focusNodeId: null,
+        focusMode: "all",
+      });
+      const { positions, edgeRoutes } = await computeElkLayout(
+        projected.nodes,
+        projected.edges,
+      );
+
+      const prPos = positions.get(prId);
+      const reviewPos = positions.get(reviewId);
+      expect(prPos).toBeDefined();
+      expect(reviewPos).toBeDefined();
+      expect(reviewPos!.x).toBeGreaterThan(prPos!.x);
+
+      expect(edgeRoutes.size).toBe(projected.edges.length);
+      for (const edge of projected.edges) {
+        const route = edgeRoutes.get(edge.edgeId);
+        expect(route).toBeDefined();
+        expect(route!.length).toBeGreaterThanOrEqual(2);
+        for (const pt of route!) {
+          expect(Number.isFinite(pt.x)).toBe(true);
+          expect(Number.isFinite(pt.y)).toBe(true);
+        }
+
+        // Route must start at subjectId and end at objectId so arrowheads point semantically.
+        const subjectPos = positions.get(edge.subjectId)!;
+        const objectPos = positions.get(edge.objectId)!;
+        const startDistToSubject = Math.hypot(
+          route![0].x - (subjectPos.x + 118),
+          route![0].y - (subjectPos.y + 42),
+        );
+        const startDistToObject = Math.hypot(
+          route![0].x - (objectPos.x + 118),
+          route![0].y - (objectPos.y + 42),
+        );
+        expect(startDistToSubject).toBeLessThan(startDistToObject);
+      }
+    }
+  });
+
+  it("builds rounded orthogonal SVG paths and places labels on the longest horizontal segment", () => {
+    expect(buildRoundedOrthogonalPath([])).toEqual({ path: "", labelX: 0, labelY: 0 });
+    expect(buildRoundedOrthogonalPath([{ x: 10, y: 20 }])).toEqual({
+      path: "M 10 20",
+      labelX: 10,
+      labelY: 20,
+    });
+
+    const verticalOnly = buildRoundedOrthogonalPath([
+      { x: 50, y: 0 },
+      { x: 50, y: 120 },
+    ]);
+    expect(verticalOnly.labelX).toBe(50);
+    expect(verticalOnly.labelY).toBe(60);
+
+    const built = buildRoundedOrthogonalPath([
+      { x: 100, y: 100 },
+      { x: 100, y: 200 },
+      { x: 340, y: 200 },
+      { x: 340, y: 200 },
+      { x: 340, y: 140 },
+    ]);
+
+    expect(built.path).toContain("M 100 100");
+    expect(built.path).toContain("Q 100 200");
+    expect(built.path).toContain("Q 340 200");
+    expect(built.path).toContain("L 340 140");
+    expect(built.labelX).toBe(220);
+    expect(built.labelY).toBe(200);
   });
 });

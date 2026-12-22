@@ -121,7 +121,7 @@ The **Rules** tab MUST expose a read-only **Rule History** drawer displaying the
 == REQ-013: Light-First Semantic Design System, 4-Step Type Scale & Browser Favicon
 *Status*: Approved | *Priority*: High | *Milestone*: 3
 
-The web UI MUST adopt a light-first semantic design system ("ProvTrace — Calm Schematic Light" from the Stitch project `DESIGN.md`: warm parchment ground `#FFF8F2`, crisp white cards `#FFFFFF`, warm charcoal ink `#383226`, muted warm sage primary `#2F6A4F`, and restrained hairline borders) defined via CSS custom properties with paired `light` and `dark` semantic token groups so an optional dark mode can be added later without refactoring components.
+The web UI MUST adopt a light-first semantic design system ("ProvTrace — Calm Schematic Light" defined in `docs/design_system.md`: warm parchment ground `#FFF8F2`, crisp white cards `#FFFFFF`, warm charcoal ink `#383226`, muted warm sage primary `#2F6A4F`, and restrained hairline borders) defined via CSS custom properties with paired `light` and `dark` semantic token groups so an optional dark mode can be added later without refactoring components.
 All light-mode surfaces, text, controls, and semantic badges MUST meet WCAG AA text contrast.
 Typography MUST adhere to a strict 4-size scale across the application—`24px` (headlines), `18px` (section titles), `15px` (body prose and controls), and `13px` (labels and monospace identifiers with `tabular-nums`)—eliminating sub-`13px` micro-text.
 The application MUST ship a crisp SVG browser tab favicon and matching header brand mark (Integrated Arrow-P monogram in warm sage) that resolve cleanly under both `/` and `VITE_BASE_PATH` GitHub Pages subpaths.

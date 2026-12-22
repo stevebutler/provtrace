@@ -1,6 +1,6 @@
 = ProvTrace Product Requirements Specification
 Stephen Butler
-v0.2, 2026-12-19
+v0.3, 2026-12-22
 :toc:
 :toclevels: 2
 
@@ -116,3 +116,30 @@ Mutations MUST require a verified-email Admin (`ADMIN_EMAILS`) and enforce stric
 
 Every persisted rule creation, update, status transition, or deletion MUST record a `RuleRevision` `prov:Activity` and a `ruleRevisions` history entry capturing non-PII actor identity (e.g., `githubLogin`), timestamp, version, and a change summary.
 The **Rules** tab MUST expose a read-only **Rule History** drawer displaying these revision entries.
+
+[[REQ-013]]
+== REQ-013: Light-First Semantic Design System, 4-Step Type Scale & Browser Favicon
+*Status*: Approved | *Priority*: High | *Milestone*: 3
+
+The web UI MUST adopt a light-first semantic design system ("ProvTrace — Calm Schematic Light" from the Stitch project `DESIGN.md`: warm parchment ground `#FFF8F2`, crisp white cards `#FFFFFF`, warm charcoal ink `#383226`, muted warm sage primary `#2F6A4F`, and restrained hairline borders) defined via CSS custom properties with paired `light` and `dark` semantic token groups so an optional dark mode can be added later without refactoring components.
+All light-mode surfaces, text, controls, and semantic badges MUST meet WCAG AA text contrast.
+Typography MUST adhere to a strict 4-size scale across the application—`24px` (headlines), `18px` (section titles), `15px` (body prose and controls), and `13px` (labels and monospace identifiers with `tabular-nums`)—eliminating sub-`13px` micro-text.
+The application MUST ship a crisp SVG browser tab favicon and matching header brand mark (Integrated Arrow-P monogram in warm sage) that resolve cleanly under both `/` and `VITE_BASE_PATH` GitHub Pages subpaths.
+
+[[REQ-014]]
+== REQ-014: Chronological Left-to-Right Provenance Graph, Obstacle-Avoiding Routing & Inspector Below
+*Status*: Approved | *Priority*: High | *Milestone*: 3
+
+The **Provenance Graph** tab (`#/graph`) MUST lay out nodes in chronological left-to-right order—keeping `wasInvalidatedBy` forward in time so review/merge activities (e.g., `PullRequestReview`) sit to the right of the `PullRequest` they close while preserving semantic W3C PROV relation directions.
+Connecting edges MUST use obstacle-avoiding right-angle (orthogonal) routing that renders ELK's computed waypoints with rounded corners so connectors and readable edge labels travel cleanly around intermediate nodes (falling back to smooth-step orthogonal routing from live node handles when a user drags a node manually).
+Edge labels MUST remain legible on the light dot-grid canvas (showing labels persistently where space permits or on selection/hover/highlight and `actedOnBehalfOf` delegations).
+A single unified semantic color mapping MUST be shared 1:1 across graph edges, edge labels, legend chips, and **Inspector** relation pills for all W3C PROV node classes (`Entity`, `Activity`, `Agent`) and all 10 `REQ-001` relation types (`used`, `wasGeneratedBy`, `wasDerivedFrom`, `wasRevisionOf`, `wasInvalidatedBy`, `wasAssociatedWith`, `wasAttributedTo`, `wasInformedBy`, `actedOnBehalfOf`, `hadMember`).
+The layout MUST place a concise newcomer orientation strip, W3C PROV legend, and release/findings controls above a full-width light dot-grid canvas with high-contrast bottom-left zoom/fit controls, and position the selected node or edge **Inspector** horizontally underneath the canvas.
+
+[[REQ-015]]
+== REQ-015: Flattened Side-by-Side Visual Rule Builder & Calm Light-Mode Tab Layouts
+*Status*: Approved | *Priority*: High | *Milestone*: 3
+
+The **Rules** tab (`#/rules`) MUST organize the editor into flat, left-aligned top-level sections (`Rule Identity`, `Target Scope` / `FOR EVERY ... WHERE`, and `Governance Checks` / `MUST SATISFY`) without deep nested indentation clutter.
+On desktop viewports (`>= 1024px`), the rule builder MUST place the live **Plain-English Summary** and **What-If Impact Preview** in a dedicated sticky right-hand column beside the flat rule sections so rule edits and delta impacts remain visible side by side while editing.
+The **Release Gate** (`#/gate`), **Traceability Matrix** (`#/traceability`), **Feedback** (`#/feedback`), authentication controls, and modal/drawer overlays MUST consistently apply the light-first semantic tokens, 4-step type scale, generous whitespace, and WCAG AA text contrast.

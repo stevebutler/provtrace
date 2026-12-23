@@ -12,12 +12,12 @@ export interface ReleaseGateViewProps {
 
 function severityClasses(severity: "high" | "medium" | "low"): string {
   if (severity === "high") {
-    return "border-rose-500/40 bg-rose-500/15 text-rose-300";
+    return "border-finding-high/40 bg-finding-high-surface text-finding-high";
   }
   if (severity === "medium") {
-    return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+    return "border-secondary/40 bg-secondary-container text-on-secondary-container";
   }
-  return "border-sky-500/40 bg-sky-500/15 text-sky-300";
+  return "border-prov-entity-border bg-prov-entity-surface text-prov-entity";
 }
 
 function AdminReseedButton() {
@@ -50,11 +50,11 @@ function AdminReseedButton() {
         type="button"
         disabled={busy}
         onClick={() => void handleReseed()}
-        className="px-2.5 py-1 rounded-md border border-sky-500/40 bg-sky-500/15 text-xs font-medium text-sky-200 hover:bg-sky-500/25 disabled:opacity-50 cursor-pointer"
+        className="px-3 py-1.5 rounded-[6px] border border-primary bg-surface-card text-label font-medium text-primary hover:bg-surface-container disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {busy ? "Re-seeding…" : "Re-seed Showcase"}
       </button>
-      {status && <span className="text-xs text-slate-400">{status}</span>}
+      {status && <span className="text-label text-ink-muted">{status}</span>}
     </div>
   );
 }
@@ -84,8 +84,10 @@ function ReleaseGateContent({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">Release Gate &amp; Findings</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h2 className="font-headline text-title font-semibold text-ink">
+            Release Gate &amp; Findings
+          </h2>
+          <p className="text-label text-ink-muted mt-0.5">
             Live risk-based governance evaluation across PyLedger releases ({sourceLabel}).
           </p>
         </div>
@@ -96,23 +98,24 @@ function ReleaseGateContent({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
+          aria-pressed={selectedRelease === "all"}
           onClick={() => setSelectedRelease("all")}
-          className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${
+          className={`text-left rounded-[8px] p-4 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
             selectedRelease === "all"
-              ? "border-sky-400 bg-slate-900"
-              : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+              ? "border-2 border-primary bg-surface-card"
+              : "border border-outline bg-surface-card hover:bg-surface-low"
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-mono text-slate-400">ALL RELEASES</span>
-            <span className="text-xs px-2 py-0.5 rounded-full font-semibold border border-slate-700 bg-slate-800 text-slate-200">
+            <span className="text-label font-mono text-ink-muted">ALL RELEASES</span>
+            <span className="text-label px-2.5 py-0.5 rounded-full font-medium font-mono tabular-nums border border-outline-subtle bg-surface-container text-ink">
               {evaluation.findings.length} findings
             </span>
           </div>
-          <div className="text-sm font-semibold text-slate-100 mt-2">
+          <div className="text-body font-semibold text-ink mt-2 tabular-nums">
             {evaluation.releaseSummaries.length} Releases Audited
           </div>
-          <div className="text-xs text-slate-400 mt-0.5">
+          <div className="text-label text-ink-muted mt-0.5 tabular-nums">
             {evaluation.ruleSummaries.filter((r) => r.status === "active").length} active rules
           </div>
         </button>
@@ -124,28 +127,29 @@ function ReleaseGateContent({
             <button
               key={rel.version}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => setSelectedRelease(rel.version)}
-              className={`text-left rounded-xl border p-4 transition-colors cursor-pointer ${
+              className={`text-left rounded-[8px] p-4 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                 isSelected
-                  ? "border-sky-400 bg-slate-900"
-                  : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                  ? "border-2 border-primary bg-surface-card"
+                  : "border border-outline bg-surface-card hover:bg-surface-low"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-mono font-semibold text-slate-100">
+                <span className="text-body font-mono font-semibold text-prov-entity tabular-nums">
                   {rel.version}
                 </span>
                 <span
-                  className={`text-xs px-2 py-0.5 rounded-full font-semibold border ${
+                  className={`text-label px-2.5 py-0.5 rounded-full font-medium border tabular-nums ${
                     isPass
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                      : "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                      ? "border-status-pass/40 bg-status-pass-surface text-status-pass"
+                      : "border-finding-high/40 bg-finding-high-surface text-finding-high"
                   }`}
                 >
                   {isPass ? "GATE PASS" : `FAIL · ${rel.findingCount}`}
                 </span>
               </div>
-              <div className="text-xs text-slate-400 mt-2">
+              <div className="text-label text-ink-muted mt-2 tabular-nums">
                 {isPass
                   ? "All active governance checks satisfied."
                   : `${rel.findingCount} active governance finding(s).`}
@@ -156,16 +160,19 @@ function ReleaseGateContent({
       </div>
 
       {/* Findings list */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-slate-100">
+      <div className="rounded-[8px] border border-outline-subtle bg-surface-card overflow-hidden">
+        <div className="px-4 py-3 border-b border-outline-subtle flex flex-wrap items-center justify-between gap-2">
+          <h3
+            id="release-gate-findings-heading"
+            className="font-headline text-title font-semibold text-ink tabular-nums"
+          >
             Active Findings ({visibleFindings.length})
           </h3>
           {selectedRelease !== "all" && (
             <button
               type="button"
               onClick={() => setSelectedRelease("all")}
-              className="text-xs text-sky-400 hover:text-sky-300 cursor-pointer"
+              className="text-label font-medium text-primary hover:underline cursor-pointer rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Show all releases
             </button>
@@ -173,58 +180,78 @@ function ReleaseGateContent({
         </div>
 
         {visibleFindings.length === 0 ? (
-          <div className="p-6 text-sm text-emerald-300">
+          <div className="p-6 text-body text-status-pass bg-status-pass-surface/60">
             Zero governance findings for {selectedRelease}. Release gate passed.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="release-gate-findings-heading"
+            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <table className="w-full text-left text-body border-collapse">
               <thead>
-                <tr className="border-b border-slate-800 text-slate-400 bg-slate-950/60">
-                  <th className="py-2.5 px-4 font-medium">Rule</th>
-                  <th className="py-2.5 px-4 font-medium">Severity</th>
-                  <th className="py-2.5 px-4 font-medium">Release</th>
-                  <th className="py-2.5 px-4 font-medium">Subject Node</th>
-                  <th className="py-2.5 px-4 font-medium">Detail</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Action</th>
+                <tr className="border-b border-outline-subtle bg-surface-low text-ink-muted">
+                  <th scope="col" className="py-3 px-4 text-label font-medium">
+                    Rule
+                  </th>
+                  <th scope="col" className="py-3 px-4 text-label font-medium">
+                    Severity
+                  </th>
+                  <th scope="col" className="py-3 px-4 text-label font-medium">
+                    Release
+                  </th>
+                  <th scope="col" className="py-3 px-4 text-label font-medium">
+                    Subject Node
+                  </th>
+                  <th scope="col" className="py-3 px-4 text-label font-medium">
+                    Detail
+                  </th>
+                  <th scope="col" className="py-3 px-4 text-label font-medium text-right">
+                    Action
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80">
+              <tbody className="divide-y divide-outline-subtle">
                 {visibleFindings.map((finding, idx) => (
                   <tr
                     key={`${finding.ruleCode}-${finding.nodeId}-${idx}`}
-                    className="hover:bg-slate-900/80"
+                    className="hover:bg-surface-low/60"
                   >
-                    <td className="py-3 px-4 align-top whitespace-nowrap">
-                      <div className="font-mono font-semibold text-slate-100">
+                    <th
+                      scope="row"
+                      className="py-3 px-4 align-top whitespace-nowrap font-normal text-left"
+                    >
+                      <div className="font-mono text-label font-medium text-ink">
                         {finding.ruleCode}
                       </div>
-                      <div className="text-[11px] text-slate-400">{finding.ruleName}</div>
-                    </td>
+                      <div className="text-label text-ink-muted">{finding.ruleName}</div>
+                    </th>
                     <td className="py-3 px-4 align-top whitespace-nowrap">
                       <span
-                        className={`px-2 py-0.5 rounded-full border font-mono uppercase text-[10px] font-semibold ${severityClasses(
+                        className={`px-2.5 py-0.5 rounded-full border font-mono uppercase text-label font-medium ${severityClasses(
                           finding.severity,
                         )}`}
                       >
                         {finding.severity}
                       </span>
                     </td>
-                    <td className="py-3 px-4 align-top whitespace-nowrap font-mono text-slate-300">
+                    <td className="py-3 px-4 align-top whitespace-nowrap font-mono text-label text-prov-entity tabular-nums">
                       {finding.release ?? "—"}
                     </td>
                     <td className="py-3 px-4 align-top">
-                      <div className="font-medium text-slate-100">{finding.nodeLabel}</div>
-                      <div className="font-mono text-[11px] text-slate-400">{finding.nodeId}</div>
+                      <div className="text-body font-medium text-ink">{finding.nodeLabel}</div>
+                      <div className="font-mono text-label text-ink-muted">{finding.nodeId}</div>
                     </td>
-                    <td className="py-3 px-4 align-top text-slate-300 max-w-md leading-relaxed">
+                    <td className="py-3 px-4 align-top text-label text-ink-muted max-w-md leading-relaxed">
                       {finding.detail}
                     </td>
                     <td className="py-3 px-4 align-top text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onInspectNode(finding.nodeId, "1hop")}
-                        className="px-2.5 py-1 rounded-md border border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 font-medium cursor-pointer"
+                        className="px-2.5 py-1 rounded-[6px] border border-primary bg-surface-card text-label font-medium text-primary hover:bg-surface-container cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         Inspect in Graph →
                       </button>
@@ -238,9 +265,15 @@ function ReleaseGateContent({
       </div>
 
       {/* Active governance rule catalog summary */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-800">
-          <h3 className="text-sm font-semibold text-slate-100">
+      <section
+        aria-labelledby="release-gate-catalog-heading"
+        className="rounded-[8px] border border-outline-subtle bg-surface-card overflow-hidden"
+      >
+        <div className="px-4 py-3 border-b border-outline-subtle">
+          <h3
+            id="release-gate-catalog-heading"
+            className="font-headline text-title font-semibold text-ink tabular-nums"
+          >
             Rule Catalog ({evaluation.ruleSummaries.length})
           </h3>
         </div>
@@ -248,28 +281,28 @@ function ReleaseGateContent({
           {evaluation.ruleSummaries.map((rule) => (
             <div
               key={rule.code}
-              className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 space-y-1.5 text-xs"
+              className="rounded-[6px] border border-outline-subtle bg-surface-low p-3 space-y-1.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-semibold text-slate-100">{rule.code}</span>
+                <span className="font-mono text-label font-medium text-ink">{rule.code}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded font-mono text-[10px] border ${
+                  className={`px-2 py-0.5 rounded-full font-mono text-label font-medium border tabular-nums ${
                     rule.findingCount === 0
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                      : "border-rose-500/40 bg-rose-500/15 text-rose-300"
+                      ? "border-status-pass/40 bg-status-pass-surface text-status-pass"
+                      : "border-finding-high/40 bg-finding-high-surface text-finding-high"
                   }`}
                 >
                   {rule.findingCount === 0 ? "PASS" : `${rule.findingCount} finding(s)`}
                 </span>
               </div>
-              <div className="font-medium text-slate-200">{rule.name}</div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-body font-medium text-ink">{rule.name}</div>
+              <div className="text-label text-ink-muted tabular-nums">
                 {rule.category} · {rule.passedCount}/{rule.matchedCount} checked passed
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
@@ -283,7 +316,7 @@ function ConvexReleaseGate({
 
   if (evaluation === undefined) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-sm text-slate-400">
+      <div className="rounded-[8px] border border-outline-subtle bg-surface-card p-8 text-body text-ink-muted">
         Loading live Release Gate evaluation from Convex…
       </div>
     );

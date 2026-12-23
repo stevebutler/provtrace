@@ -21,13 +21,13 @@ export function FeedbackPanel() {
   const [submitting, setSubmitting] = useState(false);
 
   if (isLoading) {
-    return <p className="text-sm text-slate-400">Loading authentication state…</p>;
+    return <p className="text-body text-ink-muted">Loading authentication state…</p>;
   }
 
   if (!isAuthenticated) {
     return (
-      <div className="space-y-2">
-        <p className="text-sm text-slate-300">
+      <div className="rounded-[8px] border border-outline-subtle bg-surface-low p-4">
+        <p className="text-body text-ink">
           The PyLedger showcase is open for read-only browsing. Sign in with GitHub using the header
           button to submit feedback (rate-limited to 5 notes per hour).
         </p>
@@ -52,17 +52,20 @@ export function FeedbackPanel() {
   };
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3 max-w-2xl">
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="feedback-category" className="text-xs font-medium text-slate-300">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        className="lg:col-span-7 space-y-4"
+      >
+        <div className="space-y-1">
+          <label htmlFor="feedback-category" className="block text-label font-medium text-ink-muted">
             Category
           </label>
           <select
             id="feedback-category"
             value={category}
             onChange={(e) => setCategory(e.target.value as FeedbackCategory)}
-            className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-100"
+            className="w-full max-w-xs rounded-[6px] border border-outline bg-surface-card px-3 py-1.5 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <option value="idea">Idea</option>
             <option value="governance">Governance Rule</option>
@@ -72,7 +75,7 @@ export function FeedbackPanel() {
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="feedback-message" className="block text-xs font-medium text-slate-300">
+          <label htmlFor="feedback-message" className="block text-label font-medium text-ink-muted">
             Message
           </label>
           <textarea
@@ -83,25 +86,27 @@ export function FeedbackPanel() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Share feedback on the provenance graph, governance model, or UX…"
-            className="w-full rounded-md border border-slate-700 bg-slate-950 p-2.5 text-sm text-slate-100 placeholder:text-slate-500"
+            className="w-full rounded-[6px] border border-outline bg-surface-card p-3 text-body text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
-          <div className="text-right text-xs text-slate-400">
+          <div className="text-right text-label text-ink-muted font-mono tabular-nums">
             {message.length} / {MAX_FEEDBACK_LENGTH}
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
             disabled={submitting || message.trim().length === 0}
-            className="rounded-md bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50 cursor-pointer"
+            className="rounded-[6px] bg-primary px-4 py-2 text-label font-medium text-on-primary hover:opacity-90 disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {submitting ? "Submitting…" : "Submit Feedback"}
           </button>
           {status && (
             <span
               role="alert"
-              className={`text-xs ${status.kind === "ok" ? "text-emerald-400" : "text-rose-400"}`}
+              className={`text-label font-medium ${
+                status.kind === "ok" ? "text-status-pass" : "text-finding-high"
+              }`}
             >
               {status.text}
             </span>
@@ -109,55 +114,69 @@ export function FeedbackPanel() {
         </div>
       </form>
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-200">Your Submitted Feedback</h3>
-        {myFeedback && myFeedback.length > 0 ? (
-          <ul className="space-y-2">
-            {myFeedback.map((item) => (
-              <li
-                key={item._id}
-                className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs space-y-1"
-              >
-                <div className="flex items-center justify-between text-slate-400">
-                  <span className="uppercase font-mono text-sky-400">{item.category}</span>
-                  <span>{new Date(item.createdAt).toLocaleString()}</span>
-                </div>
-                <p className="text-slate-200 whitespace-pre-wrap">{item.message}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-slate-400">No feedback submitted yet.</p>
-        )}
-      </div>
-
-      {currentUser?.isAdmin && (
-        <div className="space-y-2 pt-4 border-t border-slate-800">
-          <h3 className="text-sm font-semibold text-sky-300">Admin Feedback Inbox</h3>
-          {adminFeedback && adminFeedback.length > 0 ? (
-            <ul className="space-y-2">
-              {adminFeedback.map((item) => (
+      <div className="lg:col-span-5 space-y-5">
+        <div className="space-y-2.5">
+          <h3 className="font-headline text-title font-semibold text-ink">
+            Your Submitted Feedback
+          </h3>
+          {myFeedback && myFeedback.length > 0 ? (
+            <ul className="space-y-2.5">
+              {myFeedback.map((item) => (
                 <li
                   key={item._id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs space-y-1"
+                  className="rounded-[8px] border border-outline-subtle bg-surface-low p-3 space-y-1.5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
-                    <span>
-                      <strong className="text-slate-200">@{item.githubLogin}</strong>
-                      {item.userEmail ? ` (${item.userEmail})` : ""} ·{" "}
-                      <span className="uppercase font-mono text-sky-400">{item.category}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full border border-prov-entity-border bg-prov-entity-surface px-2 py-0.5 font-mono text-label uppercase text-prov-entity">
+                      {item.category}
                     </span>
-                    <span>{new Date(item.createdAt).toLocaleString()}</span>
+                    <span className="text-label text-ink-muted tabular-nums">
+                      {new Date(item.createdAt).toLocaleString()}
+                    </span>
                   </div>
-                  <p className="text-slate-200 whitespace-pre-wrap">{item.message}</p>
+                  <p className="text-body text-ink whitespace-pre-wrap">{item.message}</p>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-slate-400">Inbox is empty.</p>
+            <p className="text-label text-ink-muted">No feedback submitted yet.</p>
           )}
         </div>
-      )}
+
+        {currentUser?.isAdmin && (
+          <div className="space-y-2.5 pt-4 border-t border-outline-subtle">
+            <h3 className="font-headline text-title font-semibold text-ink">
+              Admin Feedback Inbox
+            </h3>
+            {adminFeedback && adminFeedback.length > 0 ? (
+              <ul className="space-y-2.5">
+                {adminFeedback.map((item) => (
+                  <li
+                    key={item._id}
+                    className="rounded-[8px] border border-outline-subtle bg-surface-low p-3 space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex flex-wrap items-center gap-1.5 text-label text-ink-muted">
+                        <strong className="text-ink">@{item.githubLogin}</strong>
+                        {item.userEmail ? ` (${item.userEmail})` : ""}
+                        <span className="rounded-full border border-prov-entity-border bg-prov-entity-surface px-2 py-0.5 font-mono text-label uppercase text-prov-entity">
+                          {item.category}
+                        </span>
+                      </span>
+                      <span className="text-label text-ink-muted tabular-nums">
+                        {new Date(item.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="text-body text-ink whitespace-pre-wrap">{item.message}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-label text-ink-muted">Inbox is empty.</p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

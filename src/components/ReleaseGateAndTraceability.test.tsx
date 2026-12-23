@@ -56,4 +56,46 @@ describe("Release Gate & Traceability Matrix Views (REQ-007)", () => {
       "true",
     );
   });
+
+  it("exposes accessible release filter states, keyboard-scrollable tables, and feedback guidance (REQ-015)", () => {
+    const onInspect = vi.fn();
+    const { unmount } = render(
+      <ReleaseGateView convexConfigured={false} onInspectNode={onInspect} />,
+    );
+
+    const allBtn = screen.getByRole("button", { name: /ALL RELEASES/i });
+    const v1Btn = screen.getByRole("button", { name: /v1\.0\.0/i });
+    expect(allBtn).toHaveAttribute("aria-pressed", "true");
+    expect(v1Btn).toHaveAttribute("aria-pressed", "false");
+
+    const findingsRegion = screen.getByRole("region", { name: /Active Findings/i });
+    expect(findingsRegion).toHaveAttribute("tabindex", "0");
+    expect(
+      within(findingsRegion)
+        .getAllByRole("columnheader")
+        .every((th) => th.getAttribute("scope") === "col"),
+    ).toBe(true);
+
+    fireEvent.click(v1Btn);
+    expect(allBtn).toHaveAttribute("aria-pressed", "false");
+    expect(v1Btn).toHaveAttribute("aria-pressed", "true");
+    unmount();
+
+    const { unmount: unmountMatrix } = render(
+      <TraceabilityMatrixView convexConfigured={false} onInspectNode={onInspect} />,
+    );
+    const matrixRegion = screen.getByRole("region", { name: /Requirements Traceability Matrix/i });
+    expect(matrixRegion).toHaveAttribute("tabindex", "0");
+    expect(
+      within(matrixRegion)
+        .getAllByRole("columnheader")
+        .every((th) => th.getAttribute("scope") === "col"),
+    ).toBe(true);
+    unmountMatrix();
+
+    window.location.hash = "#/feedback";
+    render(<App convexConfigured={false} />);
+    expect(screen.getByRole("heading", { name: "Feedback" })).toBeInTheDocument();
+    expect(screen.getByText("VITE_CONVEX_URL")).toBeInTheDocument();
+  });
 });

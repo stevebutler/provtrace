@@ -149,20 +149,20 @@ export function App({ convexConfigured = false }: AppProps) {
             />
           )}
           {activeTab === "feedback" && (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
+            <div className="rounded-[8px] border border-outline-subtle bg-surface-card p-6 space-y-5">
               <div>
-                <h2 className="text-lg font-semibold text-slate-100">Feedback</h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <h2 className="font-headline text-title font-semibold text-ink">Feedback</h2>
+                <p className="text-body text-ink-muted mt-1">
                   Public read-only showcase with GitHub OAuth sign-in for rate-limited user feedback.
                 </p>
               </div>
               {convexConfigured ? (
                 <FeedbackPanel />
               ) : (
-                <p className="text-xs text-slate-400">
-                  Set <code className="font-mono text-slate-300">VITE_CONVEX_URL</code> to connect
-                  GitHub OAuth and live feedback submission.
-                </p>
+                <div className="rounded-[8px] border border-outline-subtle bg-surface-low p-4 text-body text-ink-muted">
+                  Set <code className="font-mono text-label text-prov-entity">VITE_CONVEX_URL</code>{" "}
+                  to connect GitHub OAuth and live feedback submission.
+                </div>
               )}
             </div>
           )}

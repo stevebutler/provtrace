@@ -34,24 +34,30 @@ import { RuleWhatIfPreview } from "./RuleWhatIfPreview";
 function statusPillClasses(status: RuleStatus): string {
   switch (status) {
     case "active":
-      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+      return "border-status-pass/40 bg-status-pass-surface text-status-pass";
     case "draft":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+      return "border-secondary/40 bg-secondary-container text-on-secondary-container";
     case "disabled":
-      return "border-slate-700 bg-slate-800 text-slate-400";
+      return "border-outline-subtle bg-surface-container text-ink-muted";
   }
 }
 
 function severityDotClasses(severity: RuleSeverity): string {
   switch (severity) {
     case "high":
-      return "bg-rose-400";
+      return "bg-finding-high";
     case "medium":
-      return "bg-amber-400";
+      return "bg-secondary";
     case "low":
-      return "bg-sky-400";
+      return "bg-prov-entity";
   }
 }
+
+const FIELD_INPUT_CLASSES =
+  "w-full rounded-[6px] border border-outline bg-surface-card px-2.5 py-1.5 text-body text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+const FIELD_MONO_INPUT_CLASSES =
+  "w-full rounded-[6px] border border-outline bg-surface-card px-2.5 py-1.5 font-mono text-label text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 function cloneRuleToDraft(rule: EditableRuleDraft): EditableRuleDraft {
   return {
@@ -334,48 +340,43 @@ function RuleBuilderWorkspace({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-slate-100">Governance Rules Studio</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h2 className="font-headline text-title font-semibold text-ink">
+            Governance Rules Studio
+          </h2>
+          <p className="text-label text-ink-muted mt-0.5">
             Visual 5-block sentence editor for declarative W3C PROV governance rules ({sourceLabel}).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setHistoryOpen(true)}
-          className="px-3 py-1.5 rounded-md border border-slate-700 bg-slate-900 text-xs font-medium text-slate-200 hover:border-sky-500/60 cursor-pointer"
-        >
-          Rule History
-        </button>
       </div>
 
       {!canPersist && (
-        <div className="rounded-lg border border-sky-500/30 bg-sky-950/30 px-4 py-2.5 text-xs text-sky-200">
+        <div className="rounded-[8px] border border-outline-subtle bg-surface-low px-4 py-2.5 text-label text-ink-muted">
           Read-only showcase mode: explore and edit sentence blocks locally to inspect rule logic
           and JSON DSL output. Sign in as an Admin to persist changes to Convex.
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Rule Catalog Sidebar */}
         <aside
           aria-label="Rule catalog"
-          className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-2"
+          className="lg:col-span-3 rounded-[8px] border border-outline-subtle bg-surface-low p-4 flex flex-col gap-3"
         >
-          <div className="flex items-center justify-between gap-2 px-1">
-            <span className="text-xs font-semibold text-slate-200">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-subtle">
+            <h3 className="font-headline text-title font-semibold text-ink">
               Rules ({sortedRules.length})
-            </span>
+            </h3>
             <button
               type="button"
               disabled={busy}
               onClick={startNewRule}
-              className="px-2.5 py-1 rounded-md bg-sky-500 text-slate-950 text-xs font-semibold hover:bg-sky-400 disabled:opacity-50 cursor-pointer"
+              className="px-3 py-1.5 rounded-[6px] bg-primary text-on-primary text-label font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               + New Rule
             </button>
           </div>
 
-          <ul className="space-y-1.5">
+          <ul className="flex flex-col gap-1.5">
             {sortedRules.map((rule) => {
               const key = rule._id ?? rule.code;
               const isSelected = key === selectedKey;
@@ -386,14 +387,18 @@ function RuleBuilderWorkspace({
                     disabled={busy}
                     aria-current={isSelected || undefined}
                     onClick={() => selectRule(rule)}
-                    className={`w-full text-left rounded-lg border p-2.5 space-y-1 transition-colors cursor-pointer disabled:opacity-60 ${
+                    className={`w-full text-left rounded-[6px] border transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                       isSelected
-                        ? "border-sky-400 bg-slate-800/80"
-                        : "border-slate-800 bg-slate-950/60 hover:border-slate-700"
+                        ? "border-primary bg-surface-card px-3 py-2.5 space-y-1"
+                        : "border-transparent bg-transparent px-3 py-2 space-y-1 hover:bg-surface-card hover:border-outline-subtle"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-100">
+                      <span
+                        className={`inline-flex items-center gap-1.5 font-mono text-label font-medium ${
+                          isSelected ? "text-primary" : "text-ink"
+                        }`}
+                      >
                         <span
                           className={`inline-block w-2 h-2 rounded-full ${severityDotClasses(
                             rule.severity,
@@ -402,15 +407,21 @@ function RuleBuilderWorkspace({
                         {rule.code}
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 rounded-full border font-mono text-[10px] uppercase font-semibold ${statusPillClasses(
+                        className={`px-2 py-0.5 rounded-full border font-mono text-label uppercase font-medium ${statusPillClasses(
                           rule.status,
                         )}`}
                       >
                         {rule.status}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-200 truncate">{rule.name}</div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                    <div
+                      className={`text-body truncate ${
+                        isSelected ? "font-medium text-ink" : "text-ink"
+                      }`}
+                    >
+                      {rule.name}
+                    </div>
+                    <div className="flex items-center justify-between text-label text-ink-muted font-mono tabular-nums">
                       <span className="truncate">{rule.target}</span>
                       <span>v{rule.version ?? 1}</span>
                     </div>
@@ -421,19 +432,22 @@ function RuleBuilderWorkspace({
           </ul>
         </aside>
 
-        {/* Main Editor Workspace */}
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 space-y-4">
-          {/* Editor Header + Mode Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-base font-semibold text-slate-100">
+        {/* Right Selected Rule Workspace: Action Bar + Side-by-Side Split */}
+        <div className="lg:col-span-9 flex flex-col gap-4">
+          {/* Selected Rule Action Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-outline-subtle bg-surface-card px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="rounded-[6px] bg-surface-container px-2.5 py-1 font-mono text-label font-medium text-primary">
                 {draft.code || "NEW RULE"}
               </span>
-              <span className="font-mono text-xs text-slate-400">
+              <span className="font-headline text-title font-semibold text-ink">
+                {draft.name || "Untitled Rule"}
+              </span>
+              <span className="font-mono text-label text-ink-muted tabular-nums">
                 {isSavedRule ? `v${draft.version ?? 1}` : "Unsaved draft"}
               </span>
               <span
-                className={`px-2 py-0.5 rounded-full border font-mono text-[10px] uppercase font-semibold ${statusPillClasses(
+                className={`px-2.5 py-0.5 rounded-full border font-mono text-label uppercase font-medium ${statusPillClasses(
                   draft.status,
                 )}`}
               >
@@ -441,244 +455,294 @@ function RuleBuilderWorkspace({
               </span>
             </div>
 
-            <div className="inline-flex rounded-md border border-slate-700 bg-slate-950 p-0.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                aria-pressed={editorMode === "visual"}
-                onClick={() => setEditorMode("visual")}
-                className={`px-2.5 py-1 rounded font-medium cursor-pointer ${
-                  editorMode === "visual"
-                    ? "bg-sky-500 text-slate-950"
-                    : "text-slate-300 hover:text-slate-100"
-                }`}
+                onClick={() => setHistoryOpen(true)}
+                className="px-3 py-1.5 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink hover:bg-surface-low cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                Visual Blocks
+                Rule History
               </button>
-              <button
-                type="button"
-                aria-pressed={editorMode === "json"}
-                onClick={() => setEditorMode("json")}
-                className={`px-2.5 py-1 rounded font-medium cursor-pointer ${
-                  editorMode === "json"
-                    ? "bg-sky-500 text-slate-950"
-                    : "text-slate-300 hover:text-slate-100"
-                }`}
-              >
-                JSON DSL
-              </button>
+
+              <div className="inline-flex gap-1 rounded-[6px] border border-outline-subtle bg-surface-low p-1 text-label">
+                <button
+                  type="button"
+                  aria-pressed={editorMode === "visual"}
+                  onClick={() => setEditorMode("visual")}
+                  className={`px-2.5 py-1 rounded-[6px] font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    editorMode === "visual"
+                      ? "bg-surface-card border border-primary text-primary"
+                      : "border border-transparent text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  Visual Blocks
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={editorMode === "json"}
+                  onClick={() => setEditorMode("json")}
+                  className={`px-2.5 py-1 rounded-[6px] font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    editorMode === "json"
+                      ? "bg-surface-card border border-primary text-primary"
+                      : "border border-transparent text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  JSON DSL
+                </button>
+              </div>
             </div>
           </div>
 
           {banner && (
             <div
               role="alert"
-              className={`rounded-lg border px-3 py-2 text-xs ${
+              className={`rounded-[8px] border px-4 py-2.5 text-label ${
                 banner.kind === "ok"
-                  ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-300"
-                  : "border-rose-500/40 bg-rose-950/40 text-rose-300"
+                  ? "border-status-pass/40 bg-status-pass-surface text-status-pass"
+                  : "border-finding-high/40 bg-finding-high-surface text-finding-high"
               }`}
             >
               {banner.text}
             </div>
           )}
 
-          {/* Metadata Controls */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <label className="space-y-1">
-              <span className="text-slate-400 font-medium">Code</span>
-              <input
-                type="text"
-                value={draft.code}
-                maxLength={MAX_RULE_CODE_LENGTH}
-                onChange={(e) => setDraft((prev) => ({ ...prev, code: e.target.value }))}
-                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-slate-100"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-slate-400 font-medium">Category</span>
-              <input
-                type="text"
-                value={draft.category}
-                maxLength={MAX_RULE_CATEGORY_LENGTH}
-                onChange={(e) => setDraft((prev) => ({ ...prev, category: e.target.value }))}
-                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-slate-400 font-medium">Severity</span>
-              <select
-                value={draft.severity}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, severity: e.target.value as RuleSeverity }))
-                }
-                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+          {/* Inner Side-by-Side Split: Flat Rule Sections (Left) + Sticky Summary & Preview (Right) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* Left Column: Flat Left-Aligned Rule Sections */}
+            <div className="lg:col-span-7 flex flex-col gap-4">
+              {/* Rule Identity */}
+              <section
+                aria-labelledby="rule-identity-heading"
+                className="rounded-[8px] border border-outline-subtle bg-surface-card p-4 space-y-3"
               >
-                {RULE_SEVERITIES.map((sev) => (
-                  <option key={sev} value={sev}>
-                    {sev}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1">
-              <span className="text-slate-400 font-medium">Status</span>
-              <select
-                value={draft.status}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, status: e.target.value as RuleStatus }))
-                }
-                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
-              >
-                {RULE_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1 sm:col-span-2 lg:col-span-4">
-              <span className="text-slate-400 font-medium">Rule Name</span>
-              <input
-                type="text"
-                value={draft.name}
-                maxLength={MAX_RULE_NAME_LENGTH}
-                onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
-              />
-            </label>
-            <label className="space-y-1 sm:col-span-2 lg:col-span-4">
-              <span className="text-slate-400 font-medium">Description</span>
-              <textarea
-                rows={2}
-                value={draft.description}
-                maxLength={MAX_RULE_DESCRIPTION_LENGTH}
-                onChange={(e) => setDraft((prev) => ({ ...prev, description: e.target.value }))}
-                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
-              />
-            </label>
-          </div>
-
-          {/* Editor Mode Pane */}
-          {editorMode === "visual" ? (
-            <RuleCheckEditor
-              target={draft.target}
-              where={draft.where}
-              matchMode={draft.matchMode}
-              must={draft.must}
-              onChangeTarget={(target) => setDraft((prev) => ({ ...prev, target }))}
-              onChangeWhere={(where) => setDraft((prev) => ({ ...prev, where }))}
-              onChangeMatchMode={(matchMode) => setDraft((prev) => ({ ...prev, matchMode }))}
-              onChangeMust={(must) => setDraft((prev) => ({ ...prev, must }))}
-            />
-          ) : (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">
-                  Synced JSON DSL ({validation.ok ? "valid" : validation.error})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyJson()}
-                  className="px-2.5 py-1 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-500/60 cursor-pointer"
+                <h3
+                  id="rule-identity-heading"
+                  className="font-headline text-title font-semibold text-ink"
                 >
-                  {copied ? "Copied!" : "Copy JSON"}
-                </button>
-              </div>
-              <pre
-                aria-label="Rule JSON DSL"
-                className="rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-xs text-slate-200 overflow-x-auto leading-relaxed"
-              >
-                {jsonOutput}
-              </pre>
-            </div>
-          )}
-
-          {/* Plain-English Live Readout */}
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-xs space-y-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-sky-300">Plain-English Summary</span>
-              <span
-                className={`font-mono text-[10px] px-2 py-0.5 rounded-full border ${
-                  validation.ok
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                    : "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                }`}
-              >
-                {validation.ok ? "Valid DSL" : "Needs Fix"}
-              </span>
-            </div>
-            <p className="text-slate-200 leading-relaxed">{sentence}</p>
-            {!validation.ok && <p className="text-rose-300">{validation.error}</p>}
-          </div>
-
-          <RuleWhatIfPreview
-            preview={whatIfPreview}
-            ruleCode={draft.code.trim().toUpperCase() || "DRAFT"}
-            onInspectNode={onInspectNode}
-          />
-
-          {/* Admin-only Persistence Controls */}
-          {canPersist && (
-            <div className="pt-3 border-t border-slate-800 space-y-3 text-xs">
-              <label className="block space-y-1">
-                <span className="text-slate-400 font-medium">
-                  Revision Change Note (optional, logged to RuleRevision history)
-                </span>
-                <input
-                  type="text"
-                  value={draft.changeNote ?? ""}
-                  maxLength={MAX_CHANGE_NOTE_LENGTH}
-                  placeholder="Why are you creating or changing this rule?"
-                  onChange={(e) => setDraft((prev) => ({ ...prev, changeNote: e.target.value }))}
-                  className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
-                />
-              </label>
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busy || !validation.ok}
-                    onClick={() => void handleSave()}
-                    className="px-3.5 py-1.5 rounded-md bg-sky-500 text-slate-950 font-semibold hover:bg-sky-400 disabled:opacity-50 cursor-pointer"
-                  >
-                    {busy ? "Saving…" : isSavedRule ? "Save Changes" : "Create Rule"}
-                  </button>
-
-                  {isSavedRule && (
-                    <div className="inline-flex items-center gap-1">
-                      <span className="text-slate-400 mr-1">Set status:</span>
-                      {RULE_STATUSES.map((st) => (
-                        <button
-                          key={st}
-                          type="button"
-                          disabled={busy || (persistedRule?.status ?? draft.status) === st}
-                          onClick={() => void handleStatusChange(st)}
-                          className="px-2 py-1 rounded border border-slate-700 bg-slate-950 text-slate-200 hover:border-sky-500/60 disabled:opacity-40 cursor-pointer"
-                        >
-                          {st}
-                        </button>
+                  Rule Identity
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="block text-label font-medium text-ink-muted">Code</span>
+                    <input
+                      type="text"
+                      value={draft.code}
+                      maxLength={MAX_RULE_CODE_LENGTH}
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      onChange={(e) => setDraft((prev) => ({ ...prev, code: e.target.value }))}
+                      className={FIELD_MONO_INPUT_CLASSES}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="block text-label font-medium text-ink-muted">Category</span>
+                    <input
+                      type="text"
+                      value={draft.category}
+                      maxLength={MAX_RULE_CATEGORY_LENGTH}
+                      onChange={(e) => setDraft((prev) => ({ ...prev, category: e.target.value }))}
+                      className={FIELD_INPUT_CLASSES}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="block text-label font-medium text-ink-muted">Severity</span>
+                    <select
+                      value={draft.severity}
+                      onChange={(e) =>
+                        setDraft((prev) => ({ ...prev, severity: e.target.value as RuleSeverity }))
+                      }
+                      className={FIELD_INPUT_CLASSES}
+                    >
+                      {RULE_SEVERITIES.map((sev) => (
+                        <option key={sev} value={sev}>
+                          {sev}
+                        </option>
                       ))}
-                    </div>
-                  )}
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="block text-label font-medium text-ink-muted">Status</span>
+                    <select
+                      value={draft.status}
+                      onChange={(e) =>
+                        setDraft((prev) => ({ ...prev, status: e.target.value as RuleStatus }))
+                      }
+                      className={FIELD_INPUT_CLASSES}
+                    >
+                      {RULE_STATUSES.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="block text-label font-medium text-ink-muted">Rule Name</span>
+                    <input
+                      type="text"
+                      value={draft.name}
+                      maxLength={MAX_RULE_NAME_LENGTH}
+                      onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
+                      className={FIELD_INPUT_CLASSES}
+                    />
+                  </label>
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="block text-label font-medium text-ink-muted">Description</span>
+                    <textarea
+                      rows={2}
+                      value={draft.description}
+                      maxLength={MAX_RULE_DESCRIPTION_LENGTH}
+                      onChange={(e) =>
+                        setDraft((prev) => ({ ...prev, description: e.target.value }))
+                      }
+                      className={FIELD_INPUT_CLASSES}
+                    />
+                  </label>
                 </div>
+              </section>
 
-                {isSavedRule && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setDeleteNote("");
-                      deleteDialogRef.current?.showModal();
-                    }}
-                    className="px-3 py-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 font-medium cursor-pointer"
+              {/* Editor Mode Sections */}
+              {editorMode === "visual" ? (
+                <RuleCheckEditor
+                  target={draft.target}
+                  where={draft.where}
+                  matchMode={draft.matchMode}
+                  must={draft.must}
+                  onChangeTarget={(target) => setDraft((prev) => ({ ...prev, target }))}
+                  onChangeWhere={(where) => setDraft((prev) => ({ ...prev, where }))}
+                  onChangeMatchMode={(matchMode) => setDraft((prev) => ({ ...prev, matchMode }))}
+                  onChangeMust={(must) => setDraft((prev) => ({ ...prev, must }))}
+                />
+              ) : (
+                <section
+                  aria-labelledby="json-dsl-heading"
+                  className="rounded-[8px] border border-outline-subtle bg-surface-card p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3
+                        id="json-dsl-heading"
+                        className="font-headline text-title font-semibold text-ink"
+                      >
+                        JSON DSL
+                      </h3>
+                      <p className="text-label text-ink-muted">
+                        Synced JSON DSL ({validation.ok ? "valid" : validation.error})
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyJson()}
+                      className="px-3 py-1.5 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink hover:bg-surface-low cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      {copied ? "Copied!" : "Copy JSON"}
+                    </button>
+                  </div>
+                  <pre
+                    aria-label="Rule JSON DSL"
+                    className="rounded-[6px] border border-outline-subtle bg-surface-low p-4 font-mono text-label text-ink overflow-x-auto leading-relaxed"
                   >
-                    Delete Rule
-                  </button>
-                )}
-              </div>
+                    {jsonOutput}
+                  </pre>
+                </section>
+              )}
+
+              {/* Admin-only Persistence Controls */}
+              {canPersist && (
+                <section
+                  aria-label="Rule persistence controls"
+                  className="rounded-[8px] border border-outline-subtle bg-surface-card p-4 space-y-3"
+                >
+                  <label className="block space-y-1">
+                    <span className="block text-label font-medium text-ink-muted">
+                      Revision Change Note (optional, logged to RuleRevision history)
+                    </span>
+                    <input
+                      type="text"
+                      value={draft.changeNote ?? ""}
+                      maxLength={MAX_CHANGE_NOTE_LENGTH}
+                      placeholder="Why are you creating or changing this rule?"
+                      onChange={(e) => setDraft((prev) => ({ ...prev, changeNote: e.target.value }))}
+                      className={FIELD_INPUT_CLASSES}
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy || !validation.ok}
+                        onClick={() => void handleSave()}
+                        className="px-3.5 py-1.5 rounded-[6px] bg-primary text-on-primary text-label font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        {busy ? "Saving…" : isSavedRule ? "Save Changes" : "Create Rule"}
+                      </button>
+
+                      {isSavedRule && (
+                        <div className="inline-flex flex-wrap items-center gap-1.5">
+                          <span className="text-label text-ink-muted mr-0.5">Set status:</span>
+                          {RULE_STATUSES.map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              disabled={busy || (persistedRule?.status ?? draft.status) === st}
+                              onClick={() => void handleStatusChange(st)}
+                              className="px-2.5 py-1 rounded-[6px] border border-outline bg-surface-card text-label text-ink hover:bg-surface-low disabled:opacity-40 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {isSavedRule && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setDeleteNote("");
+                          deleteDialogRef.current?.showModal();
+                        }}
+                        className="px-3 py-1.5 rounded-[6px] border border-finding-high bg-finding-high-surface text-label font-medium text-finding-high hover:opacity-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        Delete Rule
+                      </button>
+                    )}
+                  </div>
+                </section>
+              )}
             </div>
-          )}
+
+            {/* Right Sticky Column: Plain-English Summary & Live What-If Impact Preview */}
+            <div className="lg:col-span-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto rounded-[8px] border border-outline-subtle bg-surface-card p-4 flex flex-col gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-label font-medium text-ink-muted">
+                    Plain-English Summary
+                  </span>
+                  <span
+                    className={`font-mono text-label px-2.5 py-0.5 rounded-full border ${
+                      validation.ok
+                        ? "border-status-pass/40 bg-status-pass-surface text-status-pass"
+                        : "border-finding-high/40 bg-finding-high-surface text-finding-high"
+                    }`}
+                  >
+                    {validation.ok ? "Valid DSL" : "Needs Fix"}
+                  </span>
+                </div>
+                <p className="text-body text-ink leading-relaxed">{sentence}</p>
+                {!validation.ok && <p className="text-label text-finding-high">{validation.error}</p>}
+              </div>
+
+              <RuleWhatIfPreview
+                preview={whatIfPreview}
+                ruleCode={draft.code.trim().toUpperCase() || "DRAFT"}
+                onInspectNode={onInspectNode}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -697,35 +761,38 @@ function RuleBuilderWorkspace({
         onClose={() => {
           if (deleteDialogRef.current) deleteDialogRef.current.returnValue = "";
         }}
-        className="m-auto w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl backdrop:bg-slate-950/75"
+        className="m-auto w-full max-w-md rounded-[8px] border border-outline-subtle bg-surface-card p-5 text-ink shadow-xl backdrop:bg-ink/35"
       >
         <div className="space-y-4">
-          <div className="space-y-1">
-            <h1 id="delete-rule-title" className="text-base font-semibold text-slate-100">
+          <div className="space-y-1.5">
+            <h1 id="delete-rule-title" className="font-headline text-title font-semibold text-ink">
               Delete {draft.code}?
             </h1>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              This removes <strong>{draft.code}</strong> from the active rule list and records a
-              permanent <code className="font-mono text-rose-300">deleted</code> tombstone in Rule
-              Revision History.
+            <p className="text-body text-ink-muted leading-relaxed">
+              This removes <strong className="text-ink">{draft.code}</strong> from the active rule
+              list and records a permanent{" "}
+              <code className="font-mono text-label text-finding-high">deleted</code> tombstone in
+              Rule Revision History.
             </p>
           </div>
-          <label className="block space-y-1 text-xs">
-            <span className="text-slate-400">Reason / change note (optional)</span>
+          <label className="block space-y-1">
+            <span className="block text-label font-medium text-ink-muted">
+              Reason / change note (optional)
+            </span>
             <input
               type="text"
               value={deleteNote}
               maxLength={MAX_CHANGE_NOTE_LENGTH}
               onChange={(e) => setDeleteNote(e.target.value)}
-              className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+              className={FIELD_INPUT_CLASSES}
             />
           </label>
-          <div className="flex justify-end gap-2 text-xs">
+          <div className="flex justify-end gap-2">
             <button
               type="button"
               autoFocus
               onClick={() => deleteDialogRef.current?.close()}
-              className="px-3 py-1.5 rounded-md border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer"
+              className="px-3 py-1.5 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink hover:bg-surface-low cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Cancel
             </button>
@@ -733,7 +800,7 @@ function RuleBuilderWorkspace({
               type="button"
               disabled={busy}
               onClick={() => void handleConfirmDelete()}
-              className="px-3 py-1.5 rounded-md bg-rose-600 text-white font-semibold hover:bg-rose-500 disabled:opacity-50 cursor-pointer"
+              className="px-3 py-1.5 rounded-[6px] bg-error text-on-error text-label font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Delete Rule
             </button>
@@ -823,7 +890,7 @@ function ConvexRuleBuilder({
 
   if (evaluation === undefined || graphQuery === undefined) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-8 text-sm text-slate-400">
+      <div className="rounded-[8px] border border-outline-subtle bg-surface-card p-8 text-body text-ink-muted">
         Loading governance rules from Convex…
       </div>
     );

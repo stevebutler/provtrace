@@ -206,4 +206,20 @@ describe("Visual 5-Block Rule Builder View (REQ-009, REQ-010, REQ-012)", () => {
     expect(onInspectNode).toHaveBeenCalledTimes(1);
     expect(onInspectNode).toHaveBeenCalledWith(expect.stringMatching(/^entity:pr:1[12]$/), "lineage");
   });
+
+  it("renders flat Rule Identity, Target Scope, and Governance Checks beside a sticky preview column (REQ-015)", () => {
+    render(<RuleBuilderView convexConfigured={false} />);
+
+    expect(screen.getByRole("heading", { name: "Rule Identity" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Target Scope" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Governance Checks" })).toBeInTheDocument();
+
+    const summaryLabel = screen.getByText("Plain-English Summary");
+    const previewRegion = screen.getByRole("region", { name: "Live What-If Impact Preview" });
+    const stickyColumn = previewRegion.parentElement;
+
+    expect(stickyColumn).not.toBeNull();
+    expect(stickyColumn).toContainElement(summaryLabel);
+    expect(stickyColumn?.className).toContain("lg:sticky");
+  });
 });

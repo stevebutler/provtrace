@@ -3,13 +3,11 @@ import {
   canSignIn,
   DEFAULT_LOCAL_ORIGIN,
   isAdminEmail,
-  MAX_FEEDBACK_LENGTH,
   parseAuthMode,
   resolveAllowedOrigins,
-  validateFeedbackMessage,
 } from "./authPolicy";
 
-describe("Convex Auth & Feedback Policy Guardrails (REQ-004, REQ-005)", () => {
+describe("Convex Auth Policy Guardrails (REQ-004)", () => {
   it("defaults AUTH_MODE safely to allowlist unless explicitly set to open", () => {
     expect(parseAuthMode(undefined)).toBe("allowlist");
     expect(parseAuthMode("")).toBe("allowlist");
@@ -55,13 +53,5 @@ describe("Convex Auth & Feedback Policy Guardrails (REQ-004, REQ-005)", () => {
     ]);
     expect(resolveAllowedOrigins("http://localhost:5173")).toEqual(["http://localhost:5173"]);
     expect(resolveAllowedOrigins("not-a-url")).toEqual([DEFAULT_LOCAL_ORIGIN]);
-  });
-
-  it("enforces non-empty trimmed feedback bounded to MAX_FEEDBACK_LENGTH", () => {
-    expect(validateFeedbackMessage("   \n\t  ").ok).toBe(false);
-    expect(validateFeedbackMessage("a".repeat(MAX_FEEDBACK_LENGTH + 1)).ok).toBe(false);
-
-    const valid = validateFeedbackMessage("  Love the edge inspector!  ");
-    expect(valid).toEqual({ ok: true, message: "Love the edge inspector!" });
   });
 });

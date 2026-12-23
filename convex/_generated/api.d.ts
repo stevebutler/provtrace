@@ -9,7 +9,6 @@
  */
 
 import type * as auth from "../auth.js";
-import type * as feedback from "../feedback.js";
 import type * as governance from "../governance.js";
 import type * as lib_authPolicy from "../lib/authPolicy.js";
 import type * as lib_defaultRules from "../lib/defaultRules.js";
@@ -30,7 +29,6 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
-  feedback: typeof feedback;
   governance: typeof governance;
   "lib/authPolicy": typeof lib_authPolicy;
   "lib/defaultRules": typeof lib_defaultRules;

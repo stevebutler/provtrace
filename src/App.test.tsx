@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { App } from "./App";
+import { App, GITHUB_NEW_ISSUE_URL } from "./App";
 
 describe("ProvTrace App Shell (REQ-008)", () => {
   beforeEach(() => {
@@ -21,8 +21,11 @@ describe("ProvTrace App Shell (REQ-008)", () => {
       "Release Gate",
       "Rules",
       "Traceability Matrix",
-      "Feedback",
     ]);
+    const feedbackLink = within(header).getByRole("link", { name: /Feedback \(GitHub Issue\)/i });
+    expect(feedbackLink).toHaveAttribute("href", GITHUB_NEW_ISSUE_URL);
+    expect(feedbackLink).toHaveAttribute("target", "_blank");
+    expect(feedbackLink).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByRole("tab", { name: "Provenance Graph" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -71,5 +74,18 @@ describe("ProvTrace App Shell (REQ-008)", () => {
 
     expect(window.location.hash).toBe("#/graph");
     expect(screen.getByRole("tabpanel", { name: "Provenance Graph" })).toBeInTheDocument();
+  });
+
+  it("falls back to Provenance Graph for legacy #/feedback hash and keeps GitHub issue link visible", () => {
+    window.location.hash = "#/feedback";
+    render(<App />);
+    expect(screen.getByRole("tab", { name: "Provenance Graph" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: /Feedback \(GitHub Issue\)/i })).toHaveAttribute(
+      "href",
+      GITHUB_NEW_ISSUE_URL,
+    );
   });
 });

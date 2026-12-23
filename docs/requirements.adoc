@@ -57,11 +57,10 @@ User authentication MUST use Convex Auth (`@convex-dev/auth` 2.x) with GitHub OA
 The backend MUST enforce `AUTH_MODE` (`allowlist` | `open`), `ALLOWED_EMAILS`, and `ADMIN_EMAILS` server-side using verified emails, rejecting all unauthenticated or unauthorized writes.
 
 [[REQ-005]]
-== REQ-005: Rate-Limited Authenticated Feedback
-*Status*: Approved | *Priority*: Medium | *Milestone*: 1
+== REQ-005: GitHub Issue Feedback Link
+*Status*: Approved | *Priority*: Medium | *Milestone*: 3
 
-Signed-in users MUST be able to submit bounded feedback notes (`category`, `message` <= 2,000 chars) protected by server-side rate limiting.
-Regular users may view only their own submitted feedback; only Admin users (`ADMIN_EMAILS`) may view all submitted feedback.
+All workspace tabs MUST provide an accessible external link to open a new GitHub issue in the project repository (`https://github.com/stevebutler/provtrace/issues/new`) so discussion, replies, and triage live on GitHub instead of in a duplicate in-app feedback form or backend table.
 
 [[REQ-006]]
 == REQ-006: Interactive React Flow + ELK Provenance Graph
@@ -142,4 +141,4 @@ The layout MUST place a concise newcomer orientation strip, W3C PROV legend, and
 
 The **Rules** tab (`#/rules`) MUST organize the editor into flat, left-aligned top-level sections (`Rule Identity`, `Target Scope` / `FOR EVERY ... WHERE`, and `Governance Checks` / `MUST SATISFY`) without deep nested indentation clutter.
 On desktop viewports (`>= 1024px`), the rule builder MUST place the live **Plain-English Summary** and **What-If Impact Preview** in a dedicated sticky right-hand column beside the flat rule sections so rule edits and delta impacts remain visible side by side while editing.
-The **Release Gate** (`#/gate`), **Traceability Matrix** (`#/traceability`), **Feedback** (`#/feedback`), authentication controls, and modal/drawer overlays MUST consistently apply the light-first semantic tokens, 4-step type scale, generous whitespace, and WCAG AA text contrast.
+The **Release Gate** (`#/gate`), **Traceability Matrix** (`#/traceability`), authentication controls, and modal/drawer overlays MUST consistently apply the light-first semantic tokens, 4-step type scale, generous whitespace, and WCAG AA text contrast.

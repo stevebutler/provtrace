@@ -119,21 +119,4 @@ export default defineSchema({
     .index("by_workspace", ["workspaceId"])
     .index("by_workspace_code", ["workspaceId", "ruleCode"])
     .index("by_workspace_created", ["workspaceId", "createdAt"]),
-
-  feedback: defineTable({
-    userId: v.id("users"),
-    userEmail: v.optional(v.string()),
-    githubLogin: v.string(),
-    workspaceId: v.optional(v.id("workspaces")),
-    category: v.union(
-      v.literal("bug"),
-      v.literal("idea"),
-      v.literal("ux"),
-      v.literal("governance"),
-    ),
-    message: v.string(),
-    createdAt: v.string(),
-  })
-    .index("by_user", ["userId"])
-    .index("by_created", ["createdAt"]),
 });

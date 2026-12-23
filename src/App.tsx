@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { AuthControls } from "./components/AuthControls";
-import { FeedbackPanel } from "./components/FeedbackPanel";
 import { ProvenanceGraphView } from "./components/ProvenanceGraphView";
 import { ReleaseGateView } from "./components/ReleaseGateView";
 import { RuleBuilderView } from "./components/RuleBuilderView";
@@ -8,14 +7,15 @@ import { TraceabilityMatrixView } from "./components/TraceabilityMatrixView";
 import type { GraphFocusMode } from "./graph/provGraphModel";
 import type { GraphInspectTarget } from "./lib/showcaseData";
 
-export type TabId = "graph" | "gate" | "rules" | "traceability" | "feedback";
+export const GITHUB_NEW_ISSUE_URL = "https://github.com/stevebutler/provtrace/issues/new";
+
+export type TabId = "graph" | "gate" | "rules" | "traceability";
 
 const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: "graph", label: "Provenance Graph" },
   { id: "gate", label: "Release Gate" },
   { id: "rules", label: "Rules" },
   { id: "traceability", label: "Traceability Matrix" },
-  { id: "feedback", label: "Feedback" },
 ];
 
 function tabFromHash(hash: string): TabId {
@@ -97,28 +97,39 @@ export function App({ convexConfigured = false }: AppProps) {
 
         <nav
           aria-label="Primary sections"
-          className="mx-auto max-w-7xl px-6 flex gap-6 overflow-x-auto"
-          role="tablist"
+          className="mx-auto max-w-7xl px-6 flex flex-wrap items-center justify-between gap-4"
         >
-          {TABS.map((tab) => {
-            const isActive = tab.id === activeTab;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => selectTab(tab.id)}
-                className={`py-2.5 text-label font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? "border-primary text-primary"
-                    : "border-transparent text-ink-muted hover:text-ink"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+          <div role="tablist" aria-label="Primary sections" className="flex gap-6 overflow-x-auto">
+            {TABS.map((tab) => {
+              const isActive = tab.id === activeTab;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => selectTab(tab.id)}
+                  className={`py-2.5 text-label font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                    isActive
+                      ? "border-primary text-primary"
+                      : "border-transparent text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <a
+            href={GITHUB_NEW_ISSUE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 py-2 text-label font-medium text-primary hover:underline whitespace-nowrap rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <span>Feedback (GitHub Issue)</span>
+            <span aria-hidden="true">↗</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
         </nav>
       </header>
 
@@ -147,24 +158,6 @@ export function App({ convexConfigured = false }: AppProps) {
               convexConfigured={convexConfigured}
               onInspectNode={handleInspectNode}
             />
-          )}
-          {activeTab === "feedback" && (
-            <div className="rounded-[8px] border border-outline-subtle bg-surface-card p-6 space-y-5">
-              <div>
-                <h2 className="font-headline text-title font-semibold text-ink">Feedback</h2>
-                <p className="text-body text-ink-muted mt-1">
-                  Public read-only showcase with GitHub OAuth sign-in for rate-limited user feedback.
-                </p>
-              </div>
-              {convexConfigured ? (
-                <FeedbackPanel />
-              ) : (
-                <div className="rounded-[8px] border border-outline-subtle bg-surface-low p-4 text-body text-ink-muted">
-                  Set <code className="font-mono text-label text-prov-entity">VITE_CONVEX_URL</code>{" "}
-                  to connect GitHub OAuth and live feedback submission.
-                </div>
-              )}
-            </div>
           )}
         </section>
       </main>

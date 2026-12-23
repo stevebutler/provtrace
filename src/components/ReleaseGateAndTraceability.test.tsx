@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { App } from "../App";
+import { App, GITHUB_NEW_ISSUE_URL } from "../App";
 import { ReleaseGateView } from "./ReleaseGateView";
 import { TraceabilityMatrixView } from "./TraceabilityMatrixView";
 
@@ -57,7 +57,7 @@ describe("Release Gate & Traceability Matrix Views (REQ-007)", () => {
     );
   });
 
-  it("exposes accessible release filter states, keyboard-scrollable tables, and feedback guidance (REQ-015)", () => {
+  it("exposes accessible release filter states, keyboard-scrollable tables, and GitHub issue link (REQ-005, REQ-015)", () => {
     const onInspect = vi.fn();
     const { unmount } = render(
       <ReleaseGateView convexConfigured={false} onInspectNode={onInspect} />,
@@ -93,9 +93,19 @@ describe("Release Gate & Traceability Matrix Views (REQ-007)", () => {
     ).toBe(true);
     unmountMatrix();
 
-    window.location.hash = "#/feedback";
+    window.location.hash = "#/gate";
+    const { unmount: unmountGateApp } = render(<App convexConfigured={false} />);
+    expect(screen.getByRole("link", { name: /Feedback \(GitHub Issue\)/i })).toHaveAttribute(
+      "href",
+      GITHUB_NEW_ISSUE_URL,
+    );
+    unmountGateApp();
+
+    window.location.hash = "#/traceability";
     render(<App convexConfigured={false} />);
-    expect(screen.getByRole("heading", { name: "Feedback" })).toBeInTheDocument();
-    expect(screen.getByText("VITE_CONVEX_URL")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Feedback \(GitHub Issue\)/i })).toHaveAttribute(
+      "href",
+      GITHUB_NEW_ISSUE_URL,
+    );
   });
 });

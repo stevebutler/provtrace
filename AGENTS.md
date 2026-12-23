@@ -31,7 +31,7 @@ This file defines the working agreement between the human maintainer and AI codi
 
 - **Never trust the client.** Every Convex `mutation` (and any non-public `query`) MUST check `getAuthUserId(ctx)`.
 - **Public showcase protection:** The canonical PyLedger showcase workspace (`isPublicShowcase: true`) is strictly **read-only** for anonymous and regular signed-in users. Only admin users (`ADMIN_EMAILS`) may modify or re-seed it.
-- **User isolation & caps:** User-created data (`feedback`, and later private sandboxes) MUST enforce `doc.ownerId === userId`, validate maximum string/item sizes, and apply `@convex-dev/rate-limiter`.
+- **User isolation & caps:** User-created data (such as private sandboxes) MUST enforce `doc.ownerId === userId`, validate maximum string/item sizes, and apply `@convex-dev/rate-limiter`.
 - **Auth mode switch:** Support `AUTH_MODE` (`"allowlist"` | `"open"`) so the owner can launch privately and open self-signup via Convex Dashboard environment variables without code changes.
 
 ## 4. Mandatory Verification Gate Before Marking a PR Ready

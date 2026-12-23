@@ -1,6 +1,5 @@
 export type AuthMode = "allowlist" | "open";
 
-export const MAX_FEEDBACK_LENGTH = 2000;
 export const DEFAULT_LOCAL_ORIGIN = "http://localhost:5173";
 
 export function parseEmailList(raw: string | undefined): Set<string> {
@@ -68,20 +67,4 @@ export function resolveAllowedOrigins(siteUrl: string | undefined): string[] {
   } catch {
     return [DEFAULT_LOCAL_ORIGIN];
   }
-}
-
-export function validateFeedbackMessage(
-  rawMessage: string,
-): { ok: true; message: string } | { ok: false; error: string } {
-  const message = rawMessage.trim();
-  if (message.length === 0) {
-    return { ok: false, error: "Feedback message cannot be empty." };
-  }
-  if (message.length > MAX_FEEDBACK_LENGTH) {
-    return {
-      ok: false,
-      error: `Feedback message must be at most ${MAX_FEEDBACK_LENGTH} characters.`,
-    };
-  }
-  return { ok: true, message };
 }

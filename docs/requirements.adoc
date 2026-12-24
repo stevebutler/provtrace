@@ -1,6 +1,6 @@
 = ProvTrace Product Requirements Specification
 Stephen Butler
-v0.3, 2026-12-22
+v0.4, 2026-12-24
 :toc:
 :toclevels: 2
 
@@ -142,3 +142,38 @@ The layout MUST place a concise newcomer orientation strip, W3C PROV legend, and
 The **Rules** tab (`#/rules`) MUST organize the editor into flat, left-aligned top-level sections (`Rule Identity`, `Target Scope` / `FOR EVERY ... WHERE`, and `Governance Checks` / `MUST SATISFY`) without deep nested indentation clutter.
 On desktop viewports (`>= 1024px`), the rule builder MUST place the live **Plain-English Summary** and **What-If Impact Preview** in a dedicated sticky right-hand column beside the flat rule sections so rule edits and delta impacts remain visible side by side while editing.
 The **Release Gate** (`#/gate`), **Traceability Matrix** (`#/traceability`), authentication controls, and modal/drawer overlays MUST consistently apply the light-first semantic tokens, 4-step type scale, generous whitespace, and WCAG AA text contrast.
+
+[[REQ-016]]
+== REQ-016: PROV-O, SDIO (OFTKG) & Dublin Core Conceptual Alignment
+*Status*: Approved | *Priority*: High | *Milestone*: 4
+
+ProvTrace MUST retain its Convex property-graph storage (`REQ-001`) as the internal operational model while defining a canonical semantic alignment layer (`docs/ontology/provtrace.ttl` and a shared TypeScript mapping registry) that projects every ProvTrace node and relation into standard linked-data vocabularies:
+
+* **W3C PROV-O (`prov: <http://www.w3.org/ns/prov#>`)** as the causal and accountability backbone.
+* **SDIO / OFTKG v0.7.0 (`sdio: <https://doi.org/10.5281/zenodo.21776319#>`, CC BY 4.0)** as the source-agnostic software development vocabulary (using prefix `sdio:` from its `dcterms:title`, _"Software Development Interoperability Ontology"_, and never minting new terms under the DOI namespace).
+* **Dublin Core Terms (`dcterms: <http://purl.org/dc/terms/>`)** for lightweight document and requirement metadata (`dcterms:identifier`, `dcterms:title`, `dcterms:created`, `dcterms:source`, and `dcterms:isPartOf` linking requirements to a `sdio:VersionedFile` such as `docs/requirements.adoc`).
+* **ProvTrace Extension (`pt: <https://stevebutler.github.io/provtrace/ns#>`)** defining only the GxP/governance classes, properties, and roles not present in PROV-O or SDIO, subclassing `prov:*` and `sdio:*` cleanly.
+
+All `REQ-001` types MUST follow this dual-typed class alignment:
+
+* **Entities (`prov:Entity`):** `Requirement` (`pt:Requirement`), `Issue` (`pt:Issue` ⊑ `prov:Entity`, `sdio:Issue`), `Bug` (`pt:Bug` ⊑ `pt:Issue`), `PullRequest` (`pt:PullRequest` ⊑ `prov:Entity`, `sdio:ChangeRequest`), `ReleaseCandidate` (`pt:ReleaseCandidate` ⊑ `prov:Entity`, `sdio:Release`), `VerificationEvidence` (`pt:VerificationEvidence` ⊑ `prov:Entity`, `sdio:JobArtifact`), `Environment` (`pt:Environment` ⊑ `prov:Entity`, `sdio:Environment`), plus `GovernanceRule` (`pt:GovernanceRule` ⊑ `prov:Plan`, `sdio:ProtectionRule`).
+* **Activities (`prov:Activity`):** `CommitActivity` (`pt:CommitActivity` ⊑ `prov:Activity`, `sdio:Commit` — explicitly modeled as a `prov:Activity` representing the reified transformation from requirements and issues to code), `PullRequestReview` (`pt:PullRequestReview` ⊑ `prov:Activity`, `sdio:Review`), `FormalVerification` (`pt:FormalVerification` ⊑ `prov:Activity`, `sdio:PipelineRun`), `DeploymentActivity` (`pt:DeploymentActivity` ⊑ `prov:Activity`, `sdio:Deployment`), `ReleaseApproval` (`pt:ReleaseApproval` ⊑ `prov:Activity`, `sdio:Event`), `RuleRevision` (`pt:RuleRevision` ⊑ `prov:Activity`, `sdio:Event`), `IssueReport` (`pt:IssueReport` ⊑ `prov:Activity`, `sdio:Event`), `IssueResolution` (`pt:IssueResolution` ⊑ `prov:Activity`, `sdio:Event`), and `SpecAuthoring` (`pt:SpecAuthoring` ⊑ `prov:Activity`, `sdio:Event`).
+* **Agents:** `Person` (`pt:Person` ⊑ `prov:Person`, `sdio:Agent`) and `SoftwareAgent` (`pt:SoftwareAgent` ⊑ `prov:SoftwareAgent`, `sdio:Agent`).
+
+The Provenance Graph **Inspector** (`#/graph`) MUST display the mapped ontology CURIEs (`prov:*`, `sdio:*`, `pt:*`) for the selected node or edge.
+
+[[REQ-017]]
+== REQ-017: Deterministic JSON-LD & RDF Turtle Linked-Data Export
+*Status*: Approved | *Priority*: High | *Milestone*: 4
+
+A pure, deterministic TypeScript exporter MUST produce valid **JSON-LD 1.1** (`application/ld+json` with an explicit `@context` binding `prov`, `sdio`, `dcterms`, `rdfs`, `xsd`, and `pt`) and **RDF Turtle 1.1** (`text/turtle`) for either the full workspace or the active release view.
+
+Exports MUST preserve:
+
+* Dual-typed node declarations (`prov:*` plus `pt:*`/`sdio:*`) and Dublin Core metadata (`dcterms:identifier`, `dcterms:title`, `dcterms:created`, `dcterms:source`, and `dcterms:isPartOf` referencing a deterministic `sdio:VersionedFile` node for `Requirement` documents).
+* All W3C PROV relations, plus standard W3C PROV-O `prov:qualifiedDelegation` (`prov:agent`, `prov:hadActivity`, `prov:hadRole`) for activity-scoped `actedOnBehalfOf` delegations.
+* Derived `sdio:*` domain properties (`sdio:referencesIssue`, `sdio:linkedIssue`, `sdio:involvesCommit`, `sdio:hasReview`, `sdio:reviewOf`, `sdio:authoredBy`, `sdio:approvedBy`, `sdio:deployedBy`, `sdio:deploysToEnvironment`, `sdio:releasedCommit`) consistent with SDIO's declared domains and ranges.
+
+**Non-PII Export Default:** Exports MUST omit raw `email` attributes on `Agent` records by default (retaining non-PII `rdfs:label`, `login`, `role`, and identifiers) so future real-workspace exports do not leak personal email addresses.
+
+The Provenance Graph tab (`#/graph`) MUST provide **Export JSON-LD** and **Export Turtle** download actions executed purely in-browser with zero backend writes.

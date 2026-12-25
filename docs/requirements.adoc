@@ -156,9 +156,32 @@ ProvTrace MUST retain its Convex property-graph storage (`REQ-001`) as the inter
 
 All `REQ-001` types MUST follow this dual-typed class alignment:
 
-* **Entities (`prov:Entity`):** `Requirement` (`pt:Requirement`), `Issue` (`pt:Issue` ⊑ `prov:Entity`, `sdio:Issue`), `Bug` (`pt:Bug` ⊑ `pt:Issue`), `PullRequest` (`pt:PullRequest` ⊑ `prov:Entity`, `sdio:ChangeRequest`), `ReleaseCandidate` (`pt:ReleaseCandidate` ⊑ `prov:Entity`, `sdio:Release`), `VerificationEvidence` (`pt:VerificationEvidence` ⊑ `prov:Entity`, `sdio:JobArtifact`), `Environment` (`pt:Environment` ⊑ `prov:Entity`, `sdio:Environment`), plus `GovernanceRule` (`pt:GovernanceRule` ⊑ `prov:Plan`, `sdio:ProtectionRule`).
-* **Activities (`prov:Activity`):** `CommitActivity` (`pt:CommitActivity` ⊑ `prov:Activity`, `sdio:Commit` — explicitly modeled as a `prov:Activity` representing the reified transformation from requirements and issues to code), `PullRequestReview` (`pt:PullRequestReview` ⊑ `prov:Activity`, `sdio:Review`), `FormalVerification` (`pt:FormalVerification` ⊑ `prov:Activity`, `sdio:PipelineRun`), `DeploymentActivity` (`pt:DeploymentActivity` ⊑ `prov:Activity`, `sdio:Deployment`), `ReleaseApproval` (`pt:ReleaseApproval` ⊑ `prov:Activity`, `sdio:Event`), `RuleRevision` (`pt:RuleRevision` ⊑ `prov:Activity`, `sdio:Event`), `IssueReport` (`pt:IssueReport` ⊑ `prov:Activity`, `sdio:Event`), `IssueResolution` (`pt:IssueResolution` ⊑ `prov:Activity`, `sdio:Event`), and `SpecAuthoring` (`pt:SpecAuthoring` ⊑ `prov:Activity`, `sdio:Event`).
-* **Agents:** `Person` (`pt:Person` ⊑ `prov:Person`, `sdio:Agent`) and `SoftwareAgent` (`pt:SoftwareAgent` ⊑ `prov:SoftwareAgent`, `sdio:Agent`).
+[cols="1,2,2,2,3",options="header"]
+|===
+| PROV Kind | ProvTrace Type | Extension Class | W3C PROV-O | SDIO (OFTKG) & Notes
+
+| Entity | `Requirement` | `pt:Requirement` | `prov:Entity` | No SDIO class; annotated with `dcterms:*` (`dcterms:isPartOf` → `sdio:VersionedFile`)
+| Entity | `Issue` | `pt:Issue` | `prov:Entity` | `sdio:Issue`
+| Entity | `Bug` | `pt:Bug` | `prov:Entity` | Subclass of `pt:Issue` (inherits `sdio:Issue`)
+| Entity | `PullRequest` | `pt:PullRequest` | `prov:Entity` | `sdio:ChangeRequest`
+| Entity | `ReleaseCandidate` | `pt:ReleaseCandidate` | `prov:Entity` | `sdio:Release`
+| Entity | `VerificationEvidence` | `pt:VerificationEvidence` | `prov:Entity` | `sdio:JobArtifact`
+| Entity | `Environment` | `pt:Environment` | `prov:Entity` | `sdio:Environment`
+| Entity | `GovernanceRule` | `pt:GovernanceRule` | `prov:Plan` | `sdio:ProtectionRule`
+
+| Activity | `CommitActivity` | `pt:CommitActivity` | `prov:Activity` | `sdio:Commit` — explicitly modeled as `prov:Activity`, representing the reified transformation from requirements and issues to code
+| Activity | `PullRequestReview` | `pt:PullRequestReview` | `prov:Activity` | `sdio:Review`
+| Activity | `FormalVerification` | `pt:FormalVerification` | `prov:Activity` | `sdio:PipelineRun`
+| Activity | `DeploymentActivity` | `pt:DeploymentActivity` | `prov:Activity` | `sdio:Deployment`
+| Activity | `ReleaseApproval` | `pt:ReleaseApproval` | `prov:Activity` | `sdio:Event`
+| Activity | `RuleRevision` | `pt:RuleRevision` | `prov:Activity` | `sdio:Event`
+| Activity | `IssueReport` | `pt:IssueReport` | `prov:Activity` | `sdio:Event`
+| Activity | `IssueResolution` | `pt:IssueResolution` | `prov:Activity` | `sdio:Event`
+| Activity | `SpecAuthoring` | `pt:SpecAuthoring` | `prov:Activity` | `sdio:Event`
+
+| Agent | `Person` | `pt:Person` | `prov:Person` | `sdio:Agent`
+| Agent | `SoftwareAgent` | `pt:SoftwareAgent` | `prov:SoftwareAgent` | `sdio:Agent`
+|===
 
 The Provenance Graph **Inspector** (`#/graph`) MUST display the mapped ontology CURIEs (`prov:*`, `sdio:*`, `pt:*`) for the selected node or edge.
 

@@ -182,7 +182,7 @@ All `REQ-001` types MUST follow this dual-typed class alignment:
 | Agent | `SoftwareAgent` | `pt:SoftwareAgent` | `prov:SoftwareAgent` | `sdio:Agent`
 |===
 
-The Provenance Graph **Inspector** (`#/graph`) MUST display the mapped ontology CURIEs (`prov:*`, `sdio:*`, `pt:*`) for the selected node or edge.
+The Provenance Graph **Inspector** (`#/graph`) MUST display the mapped ontology compact URIs (`prov:*`, `sdio:*`, `pt:*`) for the selected node or edge.
 
 [[REQ-017]]
 == REQ-017: Deterministic JSON-LD & RDF Turtle Linked-Data Export

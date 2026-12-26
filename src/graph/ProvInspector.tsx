@@ -1,3 +1,8 @@
+import {
+  expandCompactUri,
+  getEdgeOntologyCompactUris,
+  getNodeOntologyTypes,
+} from "../../convex/lib/ontologyMapping";
 import { getNodeKindStyle, getRelationStyle } from "./provColors";
 import type { GraphFocusMode, UnifiedProvEdge, UnifiedProvNode } from "./provGraphModel";
 
@@ -67,6 +72,16 @@ export function ProvInspector({
     const subjectStyle = subject ? getNodeKindStyle(subject.kind) : null;
     const objectStyle = object ? getNodeKindStyle(object.kind) : null;
     const attrEntries = Object.entries(selectedEdge.attributes);
+    const derivedCompactUris = getEdgeOntologyCompactUris(
+      {
+        relationType: selectedEdge.relationType,
+        subjectId: selectedEdge.subjectId,
+        objectId: selectedEdge.objectId,
+        role: selectedEdge.role,
+      },
+      subject ? { kind: subject.kind, subType: subject.subType, attributes: subject.attributes } : undefined,
+      object ? { kind: object.kind, subType: object.subType } : undefined,
+    ).filter((uri) => uri !== `prov:${selectedEdge.relationType}`);
 
     return (
       <aside
@@ -90,6 +105,22 @@ export function ProvInspector({
                 </span>
                 {selectedEdge.role && (
                   <p className="font-mono text-label text-ink-muted">role: {selectedEdge.role}</p>
+                )}
+                {derivedCompactUris.length > 0 && (
+                  <div className="space-y-1 pt-2">
+                    <div className="text-label font-medium text-ink-muted">Mapped Terms</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {derivedCompactUris.map((uri) => (
+                        <span
+                          key={uri}
+                          title={expandCompactUri(uri)}
+                          className="inline-flex items-center rounded-[6px] border border-outline-subtle bg-surface-low px-2 py-0.5 font-mono text-label text-ink-muted"
+                        >
+                          {uri}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
               <button
@@ -192,6 +223,7 @@ export function ProvInspector({
   }
 
   const nodeStyle = getNodeKindStyle(selectedNode.kind);
+  const ontologyTypes = getNodeOntologyTypes(selectedNode.kind, selectedNode.subType);
   const outgoing = allEdges.filter((e) => e.subjectId === selectedNode.nodeId);
   const incoming = allEdges.filter((e) => e.objectId === selectedNode.nodeId);
   const attrEntries: Array<[string, unknown]> = [
@@ -228,6 +260,20 @@ export function ProvInspector({
                 {selectedNode.label}
               </h3>
               <p className="font-mono text-label text-ink-muted break-all">{selectedNode.nodeId}</p>
+              <div className="space-y-1 pt-1">
+                <div className="text-label font-medium text-ink-muted">Ontology Types</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {ontologyTypes.map((uri) => (
+                    <span
+                      key={uri}
+                      title={expandCompactUri(uri)}
+                      className="inline-flex items-center rounded-[6px] border border-outline-subtle bg-surface-low px-2 py-0.5 font-mono text-label text-ink-muted"
+                    >
+                      {uri}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
             <button
               type="button"

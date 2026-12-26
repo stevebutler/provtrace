@@ -1,6 +1,6 @@
 = ProvTrace Product Requirements Specification
 Stephen Butler
-v0.4, 2026-12-24
+v0.4.1, 2026-12-26
 :toc:
 :toclevels: 2
 
@@ -17,7 +17,7 @@ This specification is dogfooded: pull requests and commits in this repository re
 
 The backend MUST store provenance records in Convex scoped by `workspaceId` using W3C PROV primitives:
 
-* `provEntities` (`Issue`, `Bug`, `Requirement`, `PullRequest`, `ReleaseCandidate`, `VerificationEvidence`, `Environment`)
+* `provEntities` (`Issue`, `Requirement`, `PullRequest`, `ReleaseCandidate`, `VerificationEvidence`, `Environment`)
 * `provActivities` (`IssueReport`, `IssueResolution`, `SpecAuthoring`, `CommitActivity`, `PullRequestReview`, `FormalVerification`, `ReleaseApproval`, `DeploymentActivity`, `RuleRevision`)
 * `provAgents` (`Person`, `SoftwareAgent`)
 * `provRelations` (`wasDerivedFrom`, `wasRevisionOf`, `hadMember`, `wasGeneratedBy`, `wasInvalidatedBy`, `used`, `wasAttributedTo`, `wasAssociatedWith`, `wasInformedBy`, `actedOnBehalfOf`)
@@ -162,7 +162,6 @@ All `REQ-001` types MUST follow this dual-typed class alignment:
 
 | Entity | `Requirement` | `pt:Requirement` | `prov:Entity` | No SDIO class; annotated with `dcterms:*` (`dcterms:isPartOf` → `sdio:VersionedFile`)
 | Entity | `Issue` | `pt:Issue` | `prov:Entity` | `sdio:Issue`
-| Entity | `Bug` | `pt:Bug` | `prov:Entity` | Subclass of `pt:Issue` (inherits `sdio:Issue`)
 | Entity | `PullRequest` | `pt:PullRequest` | `prov:Entity` | `sdio:ChangeRequest`
 | Entity | `ReleaseCandidate` | `pt:ReleaseCandidate` | `prov:Entity` | `sdio:Release`
 | Entity | `VerificationEvidence` | `pt:VerificationEvidence` | `prov:Entity` | `sdio:JobArtifact`

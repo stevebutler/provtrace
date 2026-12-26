@@ -76,4 +76,13 @@ describe("Extended PyLedger Showcase Seed (REQ-001, REQ-002)", () => {
     const dep104 = bundle.activities.find((a) => a.nodeId === "activity:deploy:DEP-104");
     expect(dep104?.attributes.envTier).toBe("staging");
   });
+
+  it("classifies defect #3 as Issue with a bug label rather than a separate Bug type (REQ-001)", () => {
+    const issue3 = bundle.entities.find((e) => e.nodeId === "entity:issue:3");
+    expect(issue3?.entityType).toBe("Issue");
+    expect(issue3?.attributes.labels).toContain("bug");
+    expect(
+      bundle.entities.filter((e) => (e.entityType as string) === "Bug"),
+    ).toHaveLength(0);
+  });
 });

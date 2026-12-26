@@ -138,7 +138,7 @@ export function createDefaultCheck(kind: RuleCheckKind): RuleCheckSpec {
         params: {
           relation: "used",
           direction: "outgoing",
-          targetTypes: ["Issue", "Bug", "Requirement"],
+          targetTypes: ["Issue", "Requirement"],
           minCount: 1,
         },
       };

@@ -45,13 +45,6 @@ pt:Issue
   rdfs:label "Issue" ;
   rdfs:comment "A tracked task, feature request, or work item aligned with both prov:Entity and sdio:Issue." .
 
-pt:Bug
-  a owl:Class ;
-  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
-  rdfs:subClassOf pt:Issue ;
-  rdfs:label "Bug" ;
-  rdfs:comment "A defect work item specializing pt:Issue." .
-
 pt:PullRequest
   a owl:Class ;
   rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
@@ -138,14 +131,14 @@ pt:IssueReport
   rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
   rdfs:subClassOf prov:Activity , sdio:Event ;
   rdfs:label "IssueReport" ;
-  rdfs:comment "An event recording creation or triage of an issue or bug." .
+  rdfs:comment "An event recording creation or triage of an issue." .
 
 pt:IssueResolution
   a owl:Class ;
   rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
   rdfs:subClassOf prov:Activity , sdio:Event ;
   rdfs:label "IssueResolution" ;
-  rdfs:comment "An event recording resolution or closure of an issue or bug." .
+  rdfs:comment "An event recording resolution or closure of an issue." .
 
 pt:SpecAuthoring
   a owl:Class ;
@@ -287,7 +280,7 @@ pt:tracksRequirement
   a prov:Role ;
   rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
   rdfs:label "tracksRequirement" ;
-  rdfs:comment "Role linking an implementation issue or bug to the requirement it tracks." .
+  rdfs:comment "Role linking an implementation issue to the requirement it tracks." .
 
 pt:authorRole
   a prov:Role ;

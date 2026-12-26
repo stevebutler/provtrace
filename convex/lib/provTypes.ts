@@ -2,7 +2,6 @@ import { v } from "convex/values";
 
 export const ENTITY_TYPES = [
   "Issue",
-  "Bug",
   "Requirement",
   "PullRequest",
   "ReleaseCandidate",
@@ -70,7 +69,6 @@ export type RuleCheckKind = (typeof RULE_CHECK_KINDS)[number];
 
 export const entityTypeValidator = v.union(
   v.literal("Issue"),
-  v.literal("Bug"),
   v.literal("Requirement"),
   v.literal("PullRequest"),
   v.literal("ReleaseCandidate"),

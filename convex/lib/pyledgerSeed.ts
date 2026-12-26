@@ -87,7 +87,7 @@ export function buildPyLedgerShowcaseSeed(): SeedWorkspaceBundle {
       attributes: { code: "REQ-004", status: "Approved", documentPath: "docs/requirements.adoc" },
     },
 
-    // Issues & Bugs
+    // Issues
     {
       nodeId: "entity:issue:1",
       entityType: "Issue",
@@ -106,7 +106,7 @@ export function buildPyLedgerShowcaseSeed(): SeedWorkspaceBundle {
     },
     {
       nodeId: "entity:issue:3",
-      entityType: "Bug",
+      entityType: "Issue",
       label: "#3: Bug: 3-way split rounding loses 1 cent",
       source: "github-issues",
       createdAt: "2026-10-06T10:15:00Z",

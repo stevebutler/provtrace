@@ -1,0 +1,308 @@
+# ProvTrace Bridge Ontology (PROV-O + SDIO/OFTKG + Dublin Core)
+# Defines the pt: extension namespace aligning ProvTrace's property-graph model
+# with W3C PROV-O, the Software Development Interoperability Ontology (OFTKG v0.7.0),
+# and Dublin Core Terms. Does not mint terms under external namespaces.
+
+@prefix pt: <https://stevebutler.github.io/provtrace/ns#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix sdio: <https://doi.org/10.5281/zenodo.21776319#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://stevebutler.github.io/provtrace/ns>
+  a owl:Ontology ;
+  dcterms:title "ProvTrace Bridge Ontology" ;
+  rdfs:label "ProvTrace Bridge Ontology" ;
+  dcterms:description "Lightweight bridge vocabulary aligning ProvTrace provenance graphs with W3C PROV-O, SDIO/OFTKG v0.7.0, and Dublin Core Terms for regulated software release governance and linked-data export." ;
+  vann:preferredNamespacePrefix "pt" ;
+  vann:preferredNamespaceUri "https://stevebutler.github.io/provtrace/ns#" ;
+  dcterms:creator "Stephen Butler" ;
+  dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
+  dcterms:issued "2026-12-24"^^xsd:date ;
+  owl:versionInfo "0.1.0" ;
+  rdfs:seeAlso <https://doi.org/10.5281/zenodo.21776319> ;
+  rdfs:seeAlso <http://www.w3.org/ns/prov-o#> .
+
+# ============================================================
+# ENTITIES (prov:Entity)
+# ============================================================
+
+pt:Requirement
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Entity ;
+  rdfs:label "Requirement" ;
+  rdfs:comment "A specification requirement tracked under provenance control. Annotated with dcterms:identifier, dcterms:title, dcterms:created, dcterms:source, and linked via dcterms:isPartOf to a sdio:VersionedFile such as docs/requirements.adoc." .
+
+pt:Issue
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Entity , sdio:Issue ;
+  rdfs:label "Issue" ;
+  rdfs:comment "A tracked task, feature request, or work item aligned with both prov:Entity and sdio:Issue." .
+
+pt:Bug
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf pt:Issue ;
+  rdfs:label "Bug" ;
+  rdfs:comment "A defect work item specializing pt:Issue." .
+
+pt:PullRequest
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Entity , sdio:ChangeRequest ;
+  rdfs:label "PullRequest" ;
+  rdfs:comment "A code integration proposal aligned with prov:Entity and sdio:ChangeRequest." .
+
+pt:ReleaseCandidate
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Entity , sdio:Release ;
+  rdfs:label "ReleaseCandidate" ;
+  rdfs:comment "A versioned release candidate bundle aligned with prov:Entity and sdio:Release." .
+
+pt:VerificationEvidence
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Entity , sdio:JobArtifact ;
+  rdfs:label "VerificationEvidence" ;
+  rdfs:comment "A formal verification artifact (such as an IQ/OQ test report) aligned with prov:Entity and sdio:JobArtifact." .
+
+pt:Environment
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Entity , sdio:Environment ;
+  rdfs:label "Environment" ;
+  rdfs:comment "A named deployment target environment aligned with prov:Entity and sdio:Environment." .
+
+pt:GovernanceRule
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Plan , sdio:ProtectionRule ;
+  rdfs:label "GovernanceRule" ;
+  rdfs:comment "A versioned declarative governance policy aligned with prov:Plan and sdio:ProtectionRule." .
+
+# ============================================================
+# ACTIVITIES (prov:Activity)
+# ============================================================
+
+pt:CommitActivity
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:Commit ;
+  rdfs:label "CommitActivity" ;
+  rdfs:comment "Modeled as prov:Activity (rather than prov:Entity) because for provenance tracing a commit acts as the reified transformation from requirements and issues to code." .
+
+pt:PullRequestReview
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:Review ;
+  rdfs:label "PullRequestReview" ;
+  rdfs:comment "A review evaluation of a change request recording a verdict, aligned with prov:Activity and sdio:Review." .
+
+pt:FormalVerification
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:PipelineRun ;
+  rdfs:label "FormalVerification" ;
+  rdfs:comment "A formal verification execution (such as IQ/OQ suites) aligned with prov:Activity and sdio:PipelineRun." .
+
+pt:DeploymentActivity
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:Deployment ;
+  rdfs:label "DeploymentActivity" ;
+  rdfs:comment "A deployment execution to an environment aligned with prov:Activity and sdio:Deployment." .
+
+pt:ReleaseApproval
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:Event ;
+  rdfs:label "ReleaseApproval" ;
+  rdfs:comment "A formal QA or release-gate sign-off event aligned with prov:Activity and sdio:Event." .
+
+pt:RuleRevision
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:Event ;
+  rdfs:label "RuleRevision" ;
+  rdfs:comment "A persisted creation, update, status change, or deletion of a governance rule." .
+
+pt:IssueReport
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:Event ;
+  rdfs:label "IssueReport" ;
+  rdfs:comment "An event recording creation or triage of an issue or bug." .
+
+pt:IssueResolution
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:Event ;
+  rdfs:label "IssueResolution" ;
+  rdfs:comment "An event recording resolution or closure of an issue or bug." .
+
+pt:SpecAuthoring
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Activity , sdio:Event ;
+  rdfs:label "SpecAuthoring" ;
+  rdfs:comment "An activity creating or revising specification requirements." .
+
+# ============================================================
+# AGENTS (prov:Agent & sdio:Agent)
+# ============================================================
+
+pt:Person
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:Person , sdio:Agent ;
+  rdfs:label "Person" ;
+  rdfs:comment "A human actor participating in software development or release governance." .
+
+pt:SoftwareAgent
+  a owl:Class ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subClassOf prov:SoftwareAgent , sdio:Agent ;
+  rdfs:label "SoftwareAgent" ;
+  rdfs:comment "An automated tool, CI runner, or AI coding agent participating in development activities." .
+
+# ============================================================
+# OBJECT PROPERTIES
+# ============================================================
+
+pt:revisesRule
+  a owl:ObjectProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subPropertyOf prov:used ;
+  rdfs:domain pt:RuleRevision ;
+  rdfs:range pt:GovernanceRule ;
+  rdfs:label "revisesRule" ;
+  rdfs:comment "Links a rule revision activity to the governance rule it modifies." .
+
+pt:verifiesRelease
+  a owl:ObjectProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subPropertyOf prov:used ;
+  rdfs:domain pt:FormalVerification ;
+  rdfs:range pt:ReleaseCandidate ;
+  rdfs:label "verifiesRelease" ;
+  rdfs:comment "Links a formal verification run to the release candidate it evaluates." .
+
+pt:approvesRelease
+  a owl:ObjectProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:subPropertyOf prov:used ;
+  rdfs:domain pt:ReleaseApproval ;
+  rdfs:range pt:ReleaseCandidate ;
+  rdfs:label "approvesRelease" ;
+  rdfs:comment "Links a release approval sign-off to the release candidate it authorizes." .
+
+# ============================================================
+# DATATYPE PROPERTIES
+# ============================================================
+
+pt:nodeId
+  a owl:DatatypeProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:range xsd:string ;
+  rdfs:label "nodeId" ;
+  rdfs:comment "Canonical ProvTrace internal identifier string." .
+
+pt:sourceTool
+  a owl:DatatypeProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:range xsd:string ;
+  rdfs:label "sourceTool" ;
+  rdfs:comment "Originating tool or extractor label for a provenance node." .
+
+pt:agentLogin
+  a owl:DatatypeProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:domain sdio:Agent ;
+  rdfs:range xsd:string ;
+  rdfs:label "agentLogin" ;
+  rdfs:comment "Non-PII account handle for an agent (raw email addresses are omitted from exports by default)." .
+
+pt:agentRole
+  a owl:DatatypeProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:domain sdio:Agent ;
+  rdfs:range xsd:string ;
+  rdfs:label "agentRole" ;
+  rdfs:comment "Organizational or governance role held by an agent (for example, PM, Dev, QA, Ops, or AI-Assistant)." .
+
+pt:verdict
+  a owl:DatatypeProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:domain pt:PullRequestReview ;
+  rdfs:range xsd:string ;
+  rdfs:label "verdict" ;
+  rdfs:comment "Review outcome recorded for a pull request review (for example, approved)." .
+
+pt:verificationResult
+  a owl:DatatypeProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:domain pt:VerificationEvidence ;
+  rdfs:range xsd:string ;
+  rdfs:label "verificationResult" ;
+  rdfs:comment "Result recorded on formal verification evidence (for example, pass or fail)." .
+
+pt:environmentTier
+  a owl:DatatypeProperty ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:domain pt:Environment ;
+  rdfs:range xsd:string ;
+  rdfs:label "environmentTier" ;
+  rdfs:comment "Operational tier of a deployment environment (for example, staging or production)." .
+
+# ============================================================
+# STANDARD ROLES (prov:Role)
+# ============================================================
+
+pt:samePersonIdentity
+  a prov:Role ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:label "samePersonIdentity" ;
+  rdfs:comment "Role indicating an alias agent identity delegates to the same real-world person." .
+
+pt:promptedBy
+  a prov:Role ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:label "promptedBy" ;
+  rdfs:comment "Role indicating a software or AI agent acted at the direction of a human agent." .
+
+pt:specifiedFromIssue
+  a prov:Role ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:label "specifiedFromIssue" ;
+  rdfs:comment "Role linking a requirement derived from an originating specification issue." .
+
+pt:tracksRequirement
+  a prov:Role ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:label "tracksRequirement" ;
+  rdfs:comment "Role linking an implementation issue or bug to the requirement it tracks." .
+
+pt:authorRole
+  a prov:Role ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:label "authorRole" ;
+  rdfs:comment "Role denoting authorship of a commit, pull request, or specification artifact." .
+
+pt:reviewerRole
+  a prov:Role ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:label "reviewerRole" ;
+  rdfs:comment "Role denoting review of a pull request or change request." .
+
+pt:qaApproverRole
+  a prov:Role ;
+  rdfs:isDefinedBy <https://stevebutler.github.io/provtrace/ns> ;
+  rdfs:label "qaApproverRole" ;
+  rdfs:comment "Role denoting quality-assurance sign-off on a release candidate." .

@@ -63,7 +63,7 @@ function TraceabilityTable({
                   Spec Status
                 </th>
                 <th scope="col" className="py-3 px-4 text-label font-medium">
-                  Issues / Bugs
+                  Issues
                 </th>
                 <th scope="col" className="py-3 px-4 text-label font-medium">
                   Pull Requests

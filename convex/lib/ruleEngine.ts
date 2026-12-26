@@ -643,7 +643,7 @@ export function evaluateGovernanceRules(
     .map((req) => {
       const downstream = graph.traverseLineage(req.nodeId, "downstream");
       const { codeCommits, testCommits } = graph.getRequirementCommits(req.nodeId);
-      const issues = downstream.filter((n) => n.subType === "Issue" || n.subType === "Bug");
+      const issues = downstream.filter((n) => n.subType === "Issue");
       const prs = downstream.filter((n) => n.subType === "PullRequest");
       const releases = new Set<string>();
       for (const n of downstream) {

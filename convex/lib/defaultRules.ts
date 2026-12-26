@@ -33,7 +33,7 @@ export function buildDefaultGovernanceRules(): GovernanceRuleSpec[] {
       name: "Untracked Production Code",
       category: "Traceability",
       description:
-        "Every CommitActivity touching production code must reference an Issue, Bug, or Requirement via prov:used.",
+        "Every CommitActivity touching production code must reference an Issue or Requirement via prov:used.",
       severity: "high",
       status: "active",
       version: 1,
@@ -46,7 +46,7 @@ export function buildDefaultGovernanceRules(): GovernanceRuleSpec[] {
           params: {
             relation: "used",
             direction: "outgoing",
-            targetTypes: ["Issue", "Bug", "Requirement"],
+            targetTypes: ["Issue", "Requirement"],
             minCount: 1,
           },
         },

@@ -71,18 +71,22 @@ export interface DerivedDomainRelation {
   objectId: string;
 }
 
+function hasOwnKey(obj: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 /** Returns ordered ontology compact URIs ([pt:*, prov:*, sdio:*]) for a node. */
 export function getNodeOntologyTypes(
   kind: "entity" | "activity" | "agent",
   subType: string,
 ): string[] {
-  if (kind === "entity" && Object.hasOwn(ENTITY_ONTOLOGY_MAP, subType)) {
+  if (kind === "entity" && hasOwnKey(ENTITY_ONTOLOGY_MAP, subType)) {
     return [...ENTITY_ONTOLOGY_MAP[subType as EntityType]];
   }
-  if (kind === "activity" && Object.hasOwn(ACTIVITY_ONTOLOGY_MAP, subType)) {
+  if (kind === "activity" && hasOwnKey(ACTIVITY_ONTOLOGY_MAP, subType)) {
     return [...ACTIVITY_ONTOLOGY_MAP[subType as ActivityType]];
   }
-  if (kind === "agent" && Object.hasOwn(AGENT_ONTOLOGY_MAP, subType)) {
+  if (kind === "agent" && hasOwnKey(AGENT_ONTOLOGY_MAP, subType)) {
     return [...AGENT_ONTOLOGY_MAP[subType as AgentType]];
   }
   if (kind === "activity") return ["prov:Activity"];
@@ -93,7 +97,7 @@ export function getNodeOntologyTypes(
 /** Maps a known relation role string to its pt:* prov:Role compact URI. */
 export function getRoleCompactUri(role: string | undefined): string | null {
   if (!role) return null;
-  return Object.hasOwn(ROLE_ONTOLOGY_MAP, role) ? ROLE_ONTOLOGY_MAP[role] : null;
+  return hasOwnKey(ROLE_ONTOLOGY_MAP, role) ? ROLE_ONTOLOGY_MAP[role] : null;
 }
 
 /**
@@ -252,7 +256,7 @@ export function expandCompactUri(compactUri: string): string {
   const colonIdx = compactUri.indexOf(":");
   if (colonIdx <= 0) return compactUri;
   const prefix = compactUri.slice(0, colonIdx);
-  if (!Object.hasOwn(ONTOLOGY_PREFIXES, prefix)) return compactUri;
+  if (!hasOwnKey(ONTOLOGY_PREFIXES, prefix)) return compactUri;
   const local = compactUri.slice(colonIdx + 1);
   return `${ONTOLOGY_PREFIXES[prefix as OntologyPrefix]}${local}`;
 }

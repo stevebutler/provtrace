@@ -14,7 +14,12 @@ import { useQuery } from "convex/react";
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { buildDefaultGovernanceRules } from "../../convex/lib/defaultRules";
-import { buildPyLedgerShowcaseSeed } from "../../convex/lib/pyledgerSeed";
+import { buildPyLedgerShowcaseSeed, PYLEDGER_SHOWCASE_SLUG } from "../../convex/lib/pyledgerSeed";
+import {
+  buildExportFilename,
+  exportProvGraphAsJsonLd,
+  exportProvGraphAsTurtle,
+} from "../../convex/lib/rdfExport";
 import { evaluateGovernanceRules, type GovernanceFinding } from "../../convex/lib/ruleEngine";
 import {
   computeElkLayout,
@@ -65,6 +70,33 @@ function nodeTypeKey(kind: UnifiedProvNode["kind"]): "provEntity" | "provActivit
   return "provEntity";
 }
 
+function buildProjectedRawGraph(
+  rawGraph: RawProvGraphData,
+  visibleNodeIds: ReadonlySet<string>,
+): RawProvGraphData {
+  return {
+    entities: rawGraph.entities.filter((e) => visibleNodeIds.has(e.nodeId)),
+    activities: rawGraph.activities.filter((a) => visibleNodeIds.has(a.nodeId)),
+    agents: rawGraph.agents.filter((ag) => visibleNodeIds.has(ag.nodeId)),
+    relations: rawGraph.relations.filter(
+      (r) => visibleNodeIds.has(r.subjectId) && visibleNodeIds.has(r.objectId),
+    ),
+  };
+}
+
+function triggerFileDownload(content: string, filename: string, mimeType: string): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 function ProvenanceGraphCanvas({
   rawGraph,
   findings,
@@ -86,6 +118,7 @@ function ProvenanceGraphCanvas({
   const [draggedNodeIds, setDraggedNodeIds] = useState<Set<string>>(() => new Set());
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const [layoutRetryToken, setLayoutRetryToken] = useState(0);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   // Sync external jump-to-graph requests (e.g., from Release Gate findings or Traceability Matrix)
   useEffect(() => {
@@ -326,6 +359,35 @@ function ProvenanceGraphCanvas({
     });
   }, []);
 
+  const handleExport = useCallback(
+    (format: "jsonld" | "ttl") => {
+      const visibleNodeIds = new Set(projected.nodes.map((n) => n.nodeId));
+      const exportGraph = buildProjectedRawGraph(rawGraph, visibleNodeIds);
+      const scopeLabel =
+        focusMode !== "all" && focusNodeId ? `${preset}-${focusMode}` : preset;
+      const content =
+        format === "jsonld"
+          ? exportProvGraphAsJsonLd({
+              workspaceSlug: PYLEDGER_SHOWCASE_SLUG,
+              scopeLabel,
+              graph: exportGraph,
+            })
+          : exportProvGraphAsTurtle({
+              workspaceSlug: PYLEDGER_SHOWCASE_SLUG,
+              scopeLabel,
+              graph: exportGraph,
+            });
+      const filename = buildExportFilename(PYLEDGER_SHOWCASE_SLUG, scopeLabel, format);
+      const mimeType =
+        format === "jsonld"
+          ? "application/ld+json;charset=utf-8"
+          : "text/turtle;charset=utf-8";
+      triggerFileDownload(content, filename, mimeType);
+      setExportNotice(`Exported ${filename} (${projected.nodes.length} nodes)`);
+    },
+    [rawGraph, projected.nodes, preset, focusMode, focusNodeId],
+  );
+
   const selectedNode: UnifiedProvNode | null = selectedNodeId
     ? allNodesMap.get(selectedNodeId) ?? null
     : null;
@@ -407,19 +469,40 @@ function ProvenanceGraphCanvas({
             })}
           </div>
 
-          {focusMode !== "all" && focusNodeId && (
+          <div className="flex flex-wrap items-center gap-2">
+            {focusMode !== "all" && focusNodeId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusMode("all");
+                  setFocusNodeId(null);
+                }}
+                className="px-2.5 py-1 rounded-[6px] border border-primary bg-primary-container text-label font-medium text-on-primary-container hover:opacity-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Clear {focusMode === "1hop" ? "1-Hop" : "Lineage"} Focus ×
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                setFocusMode("all");
-                setFocusNodeId(null);
-              }}
-              className="px-2.5 py-1 rounded-[6px] border border-primary bg-primary-container text-label font-medium text-on-primary-container hover:opacity-90 cursor-pointer"
+              onClick={() => handleExport("jsonld")}
+              className="px-2.5 py-1 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink hover:bg-surface-container cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              Clear {focusMode === "1hop" ? "1-Hop" : "Lineage"} Focus ×
+              Export JSON-LD
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => handleExport("ttl")}
+              className="px-2.5 py-1 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink hover:bg-surface-container cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              Export Turtle
+            </button>
+          </div>
         </div>
+        {exportNotice && (
+          <p role="status" className="text-label text-status-pass">
+            {exportNotice}
+          </p>
+        )}
       </section>
 
       {layoutError && (

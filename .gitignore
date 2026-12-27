@@ -18,3 +18,7 @@ CLAUDE.md
 .DS_Store
 *.log
 *.local
+
+# Playwright artifacts
+playwright-report/
+test-results/

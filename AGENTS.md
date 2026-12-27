@@ -41,6 +41,14 @@ Before opening or updating a PR for human review, the agent MUST run and report 
 1. `npm run typecheck`
 2. `npm test`
 3. `npm run build`
+4. `npm run test:e2e` (required whenever UI, graph, routing, or `docs/how-to/` files change)
+
+## 5. Browser Verification, Bug Reproduction & Executable Docs
+
+- **Bug reproduction → regression test:** Reproduce UI bugs in a real browser (Playwright or interactive browser inspection) before fixing, and commit a permanent Playwright regression test under `e2e/`.
+- **Feature demo walkthroughs:** Run `npm run docs:screenshots` to generate fixed-viewport (`1280×800`) PNG captures under gitignored `demo-artifacts/`, or download the `walkthrough-demos` CI workflow artifact. Never commit binary screenshots to Git.
+- **Executable AsciiDoc how-to docs:** Each guide in `docs/how-to/*.adoc` (no inline binary images) pairs with a spec in `e2e/walkthroughs/` that executes every documented step verbatim in `npm run test:e2e`. Update the guide and spec together whenever UI labels or flows change.
+- **Subpath portability:** Keep all `e2e/` navigations relative (`./`, `./#/graph`) and avoid asserting offline-only showcase labels so `PLAYWRIGHT_BASE_URL` runs work against local dev and GitHub Pages (`/provtrace/`).
 
 <!-- BEGIN:convex-agent-rules -->
 

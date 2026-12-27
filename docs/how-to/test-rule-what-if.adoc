@@ -1,0 +1,37 @@
+= How to Test a Governance Rule with Live What-If Preview
+:toc: macro
+
+toc::[]
+
+== Goal
+
+Experiment with governance rule logic in the browser—checking the plain-English summary, live finding deltas, and synced read-only JSON DSL—without modifying the workspace or signing in.
+
+== Prerequisites
+
+* No sign-in is required; edits in read-only showcase mode run purely in the browser with zero backend writes.
+* Every step in this guide is automatically verified by `e2e/walkthroughs/test-rule-what-if.spec.ts` as part of `npm run test:e2e`.
+
+== Steps
+
+. Open the **Rules** tab (`#/rules`) to view **Governance Rules Studio**.
+  Confirm the **Rule catalog** lists all six seeded rules: `GOV-001`, `GOV-002`, `GOV-003`, `GOV-004`, `GOV-005`, and `GOV-006`.
+. Click **`GOV-004`** (*Four-Eyes Review (AI-Aware)*) in the **Rule catalog**.
+  Confirm **Live What-If Impact Preview** starts at **`No delta`** and lists both `entity:pr:11` and `entity:pr:12`.
+. Uncheck the **`actedOnBehalfOf`** delegation checkbox.
+  Confirm the **Plain-English Summary** updates to **`without following actedOnBehalfOf delegations`**, and **Live What-If Impact Preview** updates to:
+  * **`-1 resolved`**
+  * **`Workspace: 6 → 5 findings`**
+. Click **JSON DSL** to inspect the synced read-only **Rule JSON DSL** output.
+  Confirm it contains `"followDelegation": false`.
+. Click **+ New Rule** to simulate an unsaved draft rule (`GOV-007`).
+  Confirm the **`Unsaved draft`** label appears, **Live What-If Impact Preview** displays **`Simulating draft as active`**, **`+1 new`**, and **`Workspace: 6 → 7 findings`**, and nothing is persisted to the backend.
+
+== Capturing Walkthrough Screenshots Locally
+
+Run the following command to generate fixed-viewport (`1280×800`) PNG captures under the gitignored `demo-artifacts/test-rule-what-if/` directory:
+
+[source,bash]
+----
+npm run docs:screenshots
+----

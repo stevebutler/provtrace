@@ -31,6 +31,7 @@ import {
 import { getNodeKindStyle, getRelationColor } from "../graph/provColors";
 import { PROV_EDGE_TYPES } from "../graph/ProvEdge";
 import {
+  computeGraphHighlight,
   type GraphFilterPreset,
   type GraphFocusMode,
   projectProvGraph,
@@ -218,30 +219,10 @@ function ProvenanceGraphCanvas({
 
   // Build React Flow nodes & edges whenever layout or selection/dimming state changes
   useEffect(() => {
-    const selectedEdgeObj =
-      selectedEdgeId !== null
-        ? projected.edges.find((e) => e.edgeId === selectedEdgeId) ?? null
-        : null;
-
-    const highlightedNodeIds = new Set<string>();
-    const highlightedEdgeIds = new Set<string>();
-
-    if (selectedNodeId) {
-      highlightedNodeIds.add(selectedNodeId);
-      for (const e of projected.edges) {
-        if (e.subjectId === selectedNodeId || e.objectId === selectedNodeId) {
-          highlightedEdgeIds.add(e.edgeId);
-          highlightedNodeIds.add(e.subjectId);
-          highlightedNodeIds.add(e.objectId);
-        }
-      }
-    } else if (selectedEdgeObj) {
-      highlightedEdgeIds.add(selectedEdgeObj.edgeId);
-      highlightedNodeIds.add(selectedEdgeObj.subjectId);
-      highlightedNodeIds.add(selectedEdgeObj.objectId);
-    }
-
-    const hasHighlight = highlightedNodeIds.size > 0;
+    const { hasHighlight, highlightedNodeIds, highlightedEdgeIds } = computeGraphHighlight(
+      projected,
+      { focusMode, selectedNodeId, selectedEdgeId },
+    );
 
     setFlowNodes((prev) => {
       const prevPos = new Map(prev.map((n) => [n.id, n.position]));
@@ -455,6 +436,8 @@ function ProvenanceGraphCanvas({
                     setPreset(p.id);
                     setFocusMode("all");
                     setFocusNodeId(null);
+                    setSelectedNodeId(null);
+                    setSelectedEdgeId(null);
                     setContextMenu(null);
                   }}
                   className={`px-3 py-1 rounded-[6px] text-label font-medium border transition-colors cursor-pointer ${

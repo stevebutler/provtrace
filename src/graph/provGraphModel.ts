@@ -230,3 +230,51 @@ export function projectProvGraph(
     totalEdges: allEdges.length,
   };
 }
+
+export interface GraphHighlightState {
+  hasHighlight: boolean;
+  highlightedNodeIds: Set<string>;
+  highlightedEdgeIds: Set<string>;
+}
+
+/** Computes 1-hop spotlight dimming only for visible selections in unfocused graphs. */
+export function computeGraphHighlight(
+  projected: Pick<ProjectedProvGraph, "nodes" | "edges">,
+  options: {
+    focusMode: GraphFocusMode;
+    selectedNodeId: string | null;
+    selectedEdgeId: string | null;
+  },
+): GraphHighlightState {
+  const highlightedNodeIds = new Set<string>();
+  const highlightedEdgeIds = new Set<string>();
+
+  if (options.focusMode !== "all") {
+    return { hasHighlight: false, highlightedNodeIds, highlightedEdgeIds };
+  }
+
+  const visibleNodeIds = new Set(projected.nodes.map((n) => n.nodeId));
+  if (options.selectedNodeId && visibleNodeIds.has(options.selectedNodeId)) {
+    highlightedNodeIds.add(options.selectedNodeId);
+    for (const e of projected.edges) {
+      if (e.subjectId === options.selectedNodeId || e.objectId === options.selectedNodeId) {
+        highlightedEdgeIds.add(e.edgeId);
+        highlightedNodeIds.add(e.subjectId);
+        highlightedNodeIds.add(e.objectId);
+      }
+    }
+  } else if (options.selectedEdgeId) {
+    const selectedEdge = projected.edges.find((e) => e.edgeId === options.selectedEdgeId);
+    if (selectedEdge) {
+      highlightedEdgeIds.add(selectedEdge.edgeId);
+      highlightedNodeIds.add(selectedEdge.subjectId);
+      highlightedNodeIds.add(selectedEdge.objectId);
+    }
+  }
+
+  return {
+    hasHighlight: highlightedNodeIds.size > 0,
+    highlightedNodeIds,
+    highlightedEdgeIds,
+  };
+}

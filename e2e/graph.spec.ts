@@ -23,12 +23,13 @@ test.describe("Provenance Graph view", () => {
     await expect(nodeInspector.getByText("pt:CommitActivity")).toBeVisible();
     await expect(nodeInspector.getByText("prov:Activity")).toBeVisible();
     await expect(nodeInspector.getByText("sdio:Commit")).toBeVisible();
-    await nodeInspector.getByRole("button", { name: "Close" }).click();
-    await expect(page.getByRole("complementary", { name: "Inspector empty state" })).toBeVisible();
 
+    // Switching presets directly clears stale selection so the new graph stays readable.
     const presetGroup = page.getByRole("group", { name: "Release filter" });
     await presetGroup.getByRole("button", { name: "v1.1.0-rc1 (AI)" }).click();
 
+    await expect(page.getByRole("complementary", { name: "Inspector empty state" })).toBeVisible();
+    await expect(page.locator(".react-flow__node .opacity-25")).toHaveCount(0);
     await expect(page.locator('.react-flow__node[data-id="entity:pr:12"]')).toBeVisible();
     const delegationEdgeLabel = page
       .locator(".react-flow__edgelabel-renderer button")
@@ -75,6 +76,45 @@ test.describe("Provenance Graph view", () => {
     await expect
       .poll(async () => page.locator(".react-flow__node").count())
       .toBe(initialCount);
+  });
+
+  test("keeps Full Lineage nodes and edges readable after switching from 1-hop", async ({
+    page,
+  }) => {
+    await page.goto("./#/graph");
+
+    const commitNode = page.locator('.react-flow__node[data-id="activity:commit:c3c4d52"]');
+    const releaseNode = page.locator('.react-flow__node[data-id="entity:release:v1.0.1"]');
+    await expect(commitNode).toBeVisible();
+    await expect(releaseNode).toBeVisible();
+
+    await commitNode.click();
+    const nodeInspector = page.getByRole("complementary", { name: "Node inspector" });
+    await expect(nodeInspector).toBeVisible();
+    // Unfocused spotlight dims nodes beyond 1 hop.
+    await expect(releaseNode.locator(".opacity-25")).toBeVisible();
+
+    await nodeInspector.getByRole("button", { name: "1-Hop" }).click();
+    await expect(page.getByRole("button", { name: "Clear 1-Hop Focus ×" })).toBeVisible();
+
+    await nodeInspector.getByRole("button", { name: "Full Lineage" }).click();
+    await expect(page.getByRole("button", { name: "Clear Lineage Focus ×" })).toBeVisible();
+
+    await expect(releaseNode).toBeVisible();
+    await expect(releaseNode.locator(".opacity-100")).toBeVisible();
+    await expect(page.locator(".react-flow__node .opacity-25")).toHaveCount(0);
+
+    const edgeOpacities = await page
+      .locator(".react-flow__edge-path")
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
+    expect(edgeOpacities.length).toBeGreaterThan(0);
+    for (const opacity of edgeOpacities) {
+      expect(opacity).toBe("1");
+    }
+
+    const edgeLabelButtons = page.locator(".react-flow__edgelabel-renderer button");
+    await expect(edgeLabelButtons).toHaveCount(edgeOpacities.length);
+    await expect(edgeLabelButtons.filter({ hasText: "hadMember" }).first()).toBeVisible();
   });
 
   test("downloads valid, email-redacted JSON-LD and Turtle exports", async ({ page }) => {

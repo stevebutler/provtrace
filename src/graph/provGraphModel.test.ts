@@ -6,7 +6,7 @@ import { evaluateGovernanceRules } from "../../convex/lib/ruleEngine";
 import { computeElkLayout, computeElkPositions } from "./elkLayout";
 import { PROV_RELATION_COLORS } from "./provColors";
 import { buildRoundedOrthogonalPath } from "./ProvEdge";
-import { projectProvGraph } from "./provGraphModel";
+import { computeGraphHighlight, projectProvGraph } from "./provGraphModel";
 
 describe("PROV Graph Projection & ELK Layout (REQ-006)", () => {
   const seed = buildPyLedgerShowcaseSeed();
@@ -303,5 +303,99 @@ describe("Chronological ELK Routing & Unified Colors (REQ-014)", () => {
     expect(built.path).toContain("L 340 140");
     expect(built.labelX).toBe(220);
     expect(built.labelY).toBe(200);
+  });
+});
+
+describe("computeGraphHighlight (Issue #37)", () => {
+  const seed = buildPyLedgerShowcaseSeed();
+  const evalResult = evaluateGovernanceRules(seed, buildDefaultGovernanceRules());
+
+  it("highlights a visible selected node and its 1-hop neighbors when unfocused", () => {
+    const projected = projectProvGraph(seed, evalResult.findings, {
+      preset: "v1.0.1",
+      focusNodeId: null,
+      focusMode: "all",
+    });
+
+    const state = computeGraphHighlight(projected, {
+      focusMode: "all",
+      selectedNodeId: "activity:commit:c3c4d52",
+      selectedEdgeId: null,
+    });
+
+    expect(state.hasHighlight).toBe(true);
+    expect(state.highlightedNodeIds.has("activity:commit:c3c4d52")).toBe(true);
+    expect(state.highlightedNodeIds.has("entity:pr:11")).toBe(true);
+    expect(state.highlightedNodeIds.has("entity:release:v1.0.1")).toBe(false);
+    expect(state.highlightedEdgeIds.size).toBeGreaterThan(0);
+  });
+
+  it("highlights a visible selected edge and its endpoints when unfocused", () => {
+    const projected = projectProvGraph(seed, evalResult.findings, {
+      preset: "v1.0.1",
+      focusNodeId: null,
+      focusMode: "all",
+    });
+    const edge = projected.edges.find((e) => e.subjectId === "entity:pr:11")!;
+
+    const state = computeGraphHighlight(projected, {
+      focusMode: "all",
+      selectedNodeId: null,
+      selectedEdgeId: edge.edgeId,
+    });
+
+    expect(state.hasHighlight).toBe(true);
+    expect([...state.highlightedEdgeIds]).toEqual([edge.edgeId]);
+    expect(state.highlightedNodeIds).toEqual(new Set([edge.subjectId, edge.objectId]));
+  });
+
+  it("disables dimming in 1-hop and Full Lineage focus modes", () => {
+    for (const focusMode of ["1hop", "lineage"] as const) {
+      const projected = projectProvGraph(seed, evalResult.findings, {
+        preset: "v1.0.1",
+        focusNodeId: "activity:commit:c3c4d52",
+        focusMode,
+      });
+
+      const nodeState = computeGraphHighlight(projected, {
+        focusMode,
+        selectedNodeId: "activity:commit:c3c4d52",
+        selectedEdgeId: null,
+      });
+      expect(nodeState.hasHighlight).toBe(false);
+      expect(nodeState.highlightedNodeIds.size).toBe(0);
+      expect(nodeState.highlightedEdgeIds.size).toBe(0);
+
+      const edgeState = computeGraphHighlight(projected, {
+        focusMode,
+        selectedNodeId: null,
+        selectedEdgeId: projected.edges[0].edgeId,
+      });
+      expect(edgeState.hasHighlight).toBe(false);
+    }
+  });
+
+  it("disables dimming for stale selections absent from the projected graph", () => {
+    const projected = projectProvGraph(seed, evalResult.findings, {
+      preset: "v1.1.0-rc1",
+      focusNodeId: null,
+      focusMode: "all",
+    });
+
+    expect(
+      computeGraphHighlight(projected, {
+        focusMode: "all",
+        selectedNodeId: "activity:commit:c3hot99",
+        selectedEdgeId: null,
+      }).hasHighlight,
+    ).toBe(false);
+
+    expect(
+      computeGraphHighlight(projected, {
+        focusMode: "all",
+        selectedNodeId: null,
+        selectedEdgeId: "edge:missing:used:a->b",
+      }).hasHighlight,
+    ).toBe(false);
   });
 });

@@ -1,58 +1,57 @@
+# Revyl Test Definition
+
+_meta:
+    remote_id: 6a4a4e20-e6bb-4d5b-b662-6bbf167afc7a
+    remote_version: 1
+    local_version: 1
+    last_synced_at: "2026-12-28T18:11:30+01:00"
+    checksum: 7732b6b3176011505bd2e98ccad6c50d9bba1563bd86fac3c03a0d627008615b
 test:
-  metadata:
-    name: "investigate-release-gate-finding"
-    platform: "web"
-    tags:
-      - "how-to"
-      - "live-smoke"
-  build:
-    name: "stevebutler.github.io"
-  blocks:
-    - type: manual
-      step_type: navigate
-      step_description: "https://stevebutler.github.io/provtrace/"
-
-    - type: instructions
-      step_description: "Click the 'Release Gate' tab in the top navigation bar."
-
-    - type: validation
-      step_description: "Verify the heading 'Release Gate & Findings' is visible."
-
-    - type: instructions
-      step_description: "Click the 'v1.0.1' release card marked FAIL to filter Active Findings."
-
-    - type: validation
-      step_description: "Verify the Active Findings table shows a GOV-004 finding for 'entity:pr:11' (PR #11)."
-
-    - type: instructions
-      step_description: "In the GOV-004 row for 'entity:pr:11', click 'Inspect in Graph →'."
-
-    - type: validation
-      step_description: "Verify the page switched to the Provenance Graph with 'Clear 1-Hop Focus ×' visible and the Node inspector showing ontology compact URIs 'pt:PullRequest', 'prov:Entity', and 'sdio:ChangeRequest'."
-
-    - type: instructions
-      step_description: "Click the 'wasAttributedTo' edge label button on the graph canvas."
-
-    - type: validation
-      step_description: "Verify the Edge inspector is visible showing 'prov:wasAttributedTo' and Mapped Terms containing 'sdio:authoredBy' and 'pt:authorRole'."
-
-    - type: instructions
-      step_description: "Under Connected Nodes in the Edge inspector, click the button for 'PR #11' to return to the Node inspector."
-
-    - type: instructions
-      step_description: "Click 'Full Lineage' inside the Node inspector."
-
-    - type: validation
-      step_description: "Verify 'Clear Lineage Focus ×' is visible, the upstream 'REQ-001' node is displayed on the graph, and lineage nodes and edges are clearly readable without faint dimming."
-
-    - type: instructions
-      step_description: "Click 'Export JSON-LD'."
-
-    - type: validation
-      step_description: "Verify a status notice appears reporting the exported '.jsonld' filename."
-
-    - type: instructions
-      step_description: "Click 'Export Turtle'."
-
-    - type: validation
-      step_description: "Verify a status notice appears reporting the exported '.ttl' filename."
+    metadata:
+        name: investigate-release-gate-finding
+        platform: web
+        tags:
+            - how-to
+            - live-smoke
+    build:
+        name: stevebutler.github.io
+    blocks:
+        - type: manual
+          step_type: navigate
+          step_description: https://stevebutler.github.io/provtrace/
+        - type: instructions
+          step_description: Click the 'Release Gate' tab in the top navigation bar.
+        - type: validation
+          step_description: Verify the heading 'Release Gate & Findings' is visible.
+        - type: instructions
+          step_description: Click the 'v1.0.1' release card marked FAIL to filter Active Findings.
+        - type: validation
+          step_description: 'Verify the Active Findings table shows a GOV-004 finding for ''entity:pr:11'' (PR #11).'
+        - type: instructions
+          step_description: In the GOV-004 row for 'entity:pr:11', click 'Inspect in Graph →'.
+        - type: validation
+          step_description: Verify the page switched to the Provenance Graph with 'Clear 1-Hop Focus ×' visible.
+        - type: instructions
+          step_description: Scroll the page down using the left or right margin outside the graph canvas so the Node inspector below the graph is fully visible.
+        - type: validation
+          step_description: Verify the Node inspector shows ontology compact URIs 'pt:PullRequest', 'prov:Entity', and 'sdio:ChangeRequest'.
+        - type: instructions
+          step_description: "Inside the Node inspector under 'W3C PROV Relations' -> 'Outgoing', click the 'wasAttributedTo' pill button next to 'Bob Lindqvist (Dev)'."
+        - type: validation
+          step_description: Verify the Edge inspector is visible showing 'prov:wasAttributedTo' and Mapped Terms containing 'sdio:authoredBy' and 'pt:authorRole'.
+        - type: instructions
+          step_description: 'Under Connected Nodes in the Edge inspector, click the button for ''PR #11'' to return to the Node inspector.'
+        - type: instructions
+          step_description: Click 'Full Lineage' inside the Node inspector.
+        - type: instructions
+          step_description: Scroll the page back up to the top using the left or right margin outside the graph canvas so 'Clear Lineage Focus ×', 'REQ-001', 'Export JSON-LD', and 'Export Turtle' are visible without zooming the canvas.
+        - type: validation
+          step_description: Verify 'Clear Lineage Focus ×' is visible, the upstream 'REQ-001' node is displayed on the graph, and lineage nodes and edges are clearly readable without faint dimming.
+        - type: instructions
+          step_description: Click 'Export JSON-LD'.
+        - type: validation
+          step_description: Verify a status notice appears reporting the exported '.jsonld' filename.
+        - type: instructions
+          step_description: Click 'Export Turtle'.
+        - type: validation
+          step_description: Verify a status notice appears reporting the exported '.ttl' filename.

@@ -1,41 +1,50 @@
-# Revyl Test Definition
-
 _meta:
-    remote_id: c92fce34-42a3-4e95-ba23-1845f5eb564b
-    remote_version: 1
-    local_version: 1
-    last_synced_at: "2026-12-28T18:12:03+01:00"
-    checksum: bc49cd50ead35ef1e8c6254af5a17699cce7367bb86d1126c547fbcf2439fec6
+  remote_id: "c92fce34-42a3-4e95-ba23-1845f5eb564b"
+  remote_version: 1
+  local_version: 1
+  last_synced_at: "2026-12-28T18:12:03+01:00"
+  checksum: "bc49cd50ead35ef1e8c6254af5a17699cce7367bb86d1126c547fbcf2439fec6"
+
 test:
-    metadata:
-        name: test-rule-what-if
-        platform: web
-        tags:
-            - how-to
-            - live-smoke
-    build:
-        name: stevebutler.github.io
-    blocks:
-        - type: manual
-          step_type: navigate
-          step_description: https://stevebutler.github.io/provtrace/#/rules
-        - type: validation
-          step_description: 'Verify the heading ''Governance Rules Studio'' is visible and the Rule catalog lists all six rules: GOV-001, GOV-002, GOV-003, GOV-004, GOV-005, and GOV-006.'
-        - type: instructions
-          step_description: Click 'GOV-004' in the Rule catalog.
-        - type: validation
-          step_description: Verify Live What-If Impact Preview displays 'No delta' and lists both 'entity:pr:11' and 'entity:pr:12'.
-        - type: instructions
-          step_description: Uncheck the 'actedOnBehalfOf' delegation checkbox.
-        - type: instructions
-          step_description: Scroll the right-hand sticky preview panel back up to the top so 'Plain-English Summary' above 'Live What-If Impact Preview' is visible.
-        - type: validation
-          step_description: 'Verify the Plain-English Summary reads ''without following actedOnBehalfOf delegations'' and Live What-If Impact Preview shows ''-1 resolved'' and ''Workspace: 6 → 5 findings''.'
-        - type: instructions
-          step_description: Scroll to the top of the page if needed and click the 'JSON DSL' button in the rule workspace header next to 'Visual Blocks'.
-        - type: validation
-          step_description: 'Verify the read-only Rule JSON DSL output contains ''"followDelegation": false''.'
-        - type: instructions
-          step_description: Scroll to the top of the page if needed and click '+ New Rule' in the top right of the left 'Rules (6)' sidebar.
-        - type: validation
-          step_description: 'Verify the Code field shows ''GOV-007'', the ''Unsaved draft'' label is visible, and Live What-If Impact Preview shows ''Simulating draft as active'', ''+1 new'', and ''Workspace: 6 → 7 findings''.'
+  metadata:
+    name: "test-rule-what-if"
+    platform: "web"
+    tags:
+      - "how-to"
+      - "live-smoke"
+  build:
+    name: "stevebutler.github.io"
+  blocks:
+    - type: manual
+      step_type: navigate
+      step_description: "https://stevebutler.github.io/provtrace/#/rules"
+
+    - type: validation
+      step_description: "Verify the heading 'Governance Rules Studio' is visible and the Rule catalog lists all six rules: GOV-001, GOV-002, GOV-003, GOV-004, GOV-005, and GOV-006."
+
+    - type: instructions
+      step_description: "Click 'GOV-004' in the Rule catalog."
+
+    - type: validation
+      step_description: "Verify Live What-If Impact Preview displays 'No delta' and lists both 'entity:pr:11' and 'entity:pr:12'."
+
+    - type: instructions
+      step_description: "Uncheck the 'actedOnBehalfOf' delegation checkbox."
+
+    - type: instructions
+      step_description: "Scroll the right-hand sticky preview panel back up to the top so 'Plain-English Summary' above 'Live What-If Impact Preview' is visible."
+
+    - type: validation
+      step_description: "Verify the Plain-English Summary reads 'without following actedOnBehalfOf delegations' and Live What-If Impact Preview shows '-1 resolved' and 'Workspace: 6 → 5 findings'."
+
+    - type: instructions
+      step_description: "Scroll to the top of the page if needed and click the 'JSON DSL' button in the rule workspace header next to 'Visual Blocks'."
+
+    - type: validation
+      step_description: "Verify the read-only Rule JSON DSL output contains '\"followDelegation\": false'."
+
+    - type: instructions
+      step_description: "Scroll to the top of the page if needed and click '+ New Rule' in the top right of the left 'Rules (6)' sidebar."
+
+    - type: validation
+      step_description: "Verify the Code field shows 'GOV-007', the 'Unsaved draft' label is visible, and Live What-If Impact Preview shows 'Simulating draft as active', '+1 new', and 'Workspace: 6 → 7 findings'."

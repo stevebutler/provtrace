@@ -31,7 +31,7 @@ test:
       step_description: "Click the 'JSON DSL' button."
 
     - type: validation
-      step_description: "Verify the read-only Rule JSON DSL output contains '\"followDelegation\": false'."
+      step_description: 'Verify the read-only Rule JSON DSL output contains ''"followDelegation": false''.'
 
     - type: instructions
       step_description: "Click '+ New Rule'."

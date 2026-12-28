@@ -67,7 +67,7 @@ jobs:
         uses: RevylAI/revyl-gh-action@1e6e4a4552cba52c41056c27d1474c2b59e500fc # v2.8.0
         with:
           workflow-id: ${{ steps.resolve.outputs.workflow_id }}
-          from-checkout: 'true'
+          from-checkout: "true"
         env:
           REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
 
@@ -77,7 +77,7 @@ jobs:
         uses: RevylAI/revyl-gh-action@1e6e4a4552cba52c41056c27d1474c2b59e500fc # v2.8.0
         with:
           test-id: ${{ steps.resolve.outputs.test_id }}
-          from-checkout: 'true'
+          from-checkout: "true"
         env:
           REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
 

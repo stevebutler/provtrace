@@ -54,7 +54,18 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Playwright E2E suite
+        env:
+          CAPTURE_WALKTHROUGH_DIR: demo-artifacts
         run: npm run test:e2e
+
+      - name: Upload walkthrough demo screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: walkthrough-demos
+          path: demo-artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload Playwright HTML report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

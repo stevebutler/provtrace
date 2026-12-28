@@ -1,0 +1,38 @@
+= How to Investigate a Release Gate Finding
+:toc: macro
+
+toc::[]
+
+== Goal
+
+Walk through a failing governance check from the **Release Gate** summary down to its W3C PROV neighborhood, inspect its ontology compact URIs, expand to its full readable lineage, and export email-redacted linked-data evidence.
+
+== Prerequisites
+
+* No sign-in is required; the public **PyLedger** showcase runs in read-only mode.
+* Every step in this guide is automatically verified by `e2e/walkthroughs/investigate-release-gate-finding.spec.ts` as part of `npm run test:e2e`.
+
+== Steps
+
+. Open the **Release Gate** tab (`#/gate`) to view **Release Gate & Findings**.
+. Click the **`v1.0.1`** release card (marked **`FAIL`**) to filter **Active Findings** to that release.
+. Locate the **`GOV-004`** finding on `entity:pr:11` (`PR #11`) and click **Inspect in Graph →**.
+  ProvTrace switches to **`#/graph`** with **1-Hop** focus active (**Clear 1-Hop Focus ×** is visible) and opens the **Node inspector**, showing the ontology compact URIs:
+  * `pt:PullRequest`
+  * `prov:Entity`
+  * `sdio:ChangeRequest`
+. Click the **`wasAttributedTo`** edge label on the graph canvas to open the **Edge inspector**.
+  Confirm it displays `prov:wasAttributedTo` and **Mapped Terms** including `sdio:authoredBy` and `pt:authorRole`.
+. Under **Connected Nodes**, click the **`PR #11`** button to return to the **Node inspector**, then click **Full Lineage**.
+  The button changes to **Clear Lineage Focus ×**, upstream **`REQ-001`** (`entity:req:REQ-001`) appears, and all lineage nodes and edges render at full readability (no dimmed nodes).
+. Click **Export JSON-LD** and **Export Turtle** to download email-redacted `.jsonld` and `.ttl` evidence files for the visible subgraph.
+  Confirm the status notice reports each exported filename (`.jsonld` and `.ttl`) and that exported files omit raw `@acme.dev` email addresses.
+
+== Capturing Walkthrough Screenshots Locally
+
+Run the following command to generate fixed-viewport (`1280×800`) PNG captures under the gitignored `demo-artifacts/investigate-release-gate-finding/` directory:
+
+[source,bash]
+----
+npm run docs:screenshots
+----

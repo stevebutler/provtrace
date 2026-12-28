@@ -1,0 +1,10 @@
+project:
+  id: "126d39dc-da66-4131-8551-94a587206f1c"
+session:
+  idle_timeout_seconds: 180
+run_test_definitions_from_git: true
+build:
+  profiles:
+    production:
+      web:
+        app_id: "4e078900-886a-4c25-a09d-5d8c717c9de3"

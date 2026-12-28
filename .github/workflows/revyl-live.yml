@@ -1,0 +1,116 @@
+name: Revyl Live-Site Verification
+
+# Manual trigger only so free-plan minutes are spent strictly on demand.
+on:
+  workflow_dispatch:
+    inputs:
+      workflow_id:
+        description: "Revyl workflow ID override (defaults to REVYL_WORKFLOW_ID repo variable)"
+        required: false
+        type: string
+      test_id:
+        description: "Single Revyl test ID to run instead of a workflow"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  revyl-live:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve Revyl target
+        id: resolve
+        env:
+          INPUT_TEST_ID: ${{ inputs.test_id }}
+          INPUT_WORKFLOW_ID: ${{ inputs.workflow_id }}
+          VAR_WORKFLOW_ID: ${{ vars.REVYL_WORKFLOW_ID }}
+          HAS_API_KEY: ${{ secrets.REVYL_API_KEY != '' }}
+        run: |
+          if [ -n "$INPUT_TEST_ID" ]; then
+            echo "mode=test" >> "$GITHUB_OUTPUT"
+            { echo "test_id<<EOF"; echo "$INPUT_TEST_ID"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+            target="test"
+          elif [ -n "$INPUT_WORKFLOW_ID" ]; then
+            echo "mode=workflow" >> "$GITHUB_OUTPUT"
+            { echo "workflow_id<<EOF"; echo "$INPUT_WORKFLOW_ID"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+            target="workflow"
+          elif [ -n "$VAR_WORKFLOW_ID" ]; then
+            echo "mode=workflow" >> "$GITHUB_OUTPUT"
+            { echo "workflow_id<<EOF"; echo "$VAR_WORKFLOW_ID"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+            target="workflow"
+          else
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+            echo "::notice::No REVYL_WORKFLOW_ID variable or test_id/workflow_id input configured; skipping Revyl run."
+            {
+              echo "### Revyl Live-Site Verification (Skipped)"
+              echo ""
+              echo "No \`REVYL_WORKFLOW_ID\` repository variable or manual \`workflow_id\` / \`test_id\` input was provided."
+              echo "Follow \`docs/revyl-verification.adoc\` to create the tests and workflow in Revyl and store \`REVYL_WORKFLOW_ID\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ "$HAS_API_KEY" != "true" ]; then
+            echo "::error::REVYL_API_KEY repository secret is not configured."
+            exit 1
+          fi
+          echo "Selected Revyl target mode: $target"
+
+      - name: Run Revyl workflow
+        id: revyl_workflow
+        if: steps.resolve.outputs.mode == 'workflow'
+        uses: RevylAI/revyl-gh-action@1e6e4a4552cba52c41056c27d1474c2b59e500fc # v2.8.0
+        with:
+          workflow-id: ${{ steps.resolve.outputs.workflow_id }}
+          from-checkout: 'true'
+        env:
+          REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
+
+      - name: Run Revyl test
+        id: revyl_test
+        if: steps.resolve.outputs.mode == 'test'
+        uses: RevylAI/revyl-gh-action@1e6e4a4552cba52c41056c27d1474c2b59e500fc # v2.8.0
+        with:
+          test-id: ${{ steps.resolve.outputs.test_id }}
+          from-checkout: 'true'
+        env:
+          REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
+
+      - name: Publish Revyl summary
+        if: always() && steps.resolve.outputs.mode != 'skip'
+        env:
+          MODE: ${{ steps.resolve.outputs.mode }}
+          SUCCESS: ${{ steps.resolve.outputs.mode == 'workflow' && steps.revyl_workflow.outputs.success || steps.revyl_test.outputs.success }}
+          REPORT_LINK: ${{ steps.resolve.outputs.mode == 'workflow' && steps.revyl_workflow.outputs.report_link || steps.revyl_test.outputs.report_link }}
+          EXECUTION_TIME: ${{ steps.resolve.outputs.mode == 'workflow' && steps.revyl_workflow.outputs.execution_time || steps.revyl_test.outputs.execution_time }}
+          PASSED_TESTS: ${{ steps.revyl_workflow.outputs.passed_tests }}
+          TOTAL_TESTS: ${{ steps.revyl_workflow.outputs.total_tests }}
+          COMPLETED_STEPS: ${{ steps.revyl_test.outputs.completed_steps }}
+          TOTAL_STEPS: ${{ steps.revyl_test.outputs.total_steps }}
+          ERROR_MESSAGE: ${{ steps.resolve.outputs.mode == 'workflow' && steps.revyl_workflow.outputs.error_message || steps.revyl_test.outputs.error_message }}
+        run: |
+          {
+            echo "### Revyl Live-Site Verification ($MODE)"
+            echo ""
+            echo "- **Success:** \`${SUCCESS:-unknown}\`"
+            if [ -n "$EXECUTION_TIME" ]; then
+              echo "- **Execution time:** \`$EXECUTION_TIME\`"
+            fi
+            if [ "$MODE" = "workflow" ] && [ -n "$TOTAL_TESTS" ]; then
+              echo "- **Tests passed:** \`${PASSED_TESTS:-0}/${TOTAL_TESTS}\`"
+            fi
+            if [ "$MODE" = "test" ] && [ -n "$TOTAL_STEPS" ]; then
+              echo "- **Steps completed:** \`${COMPLETED_STEPS:-0}/${TOTAL_STEPS}\`"
+            fi
+            if [ -n "$REPORT_LINK" ]; then
+              echo "- **Report:** [Open Revyl report]($REPORT_LINK)"
+            fi
+            if [ -n "$ERROR_MESSAGE" ]; then
+              echo "- **Error:** $ERROR_MESSAGE"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

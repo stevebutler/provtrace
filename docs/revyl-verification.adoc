@@ -1,0 +1,49 @@
+= Revyl Live-Site Verification Setup
+:toc: macro
+
+toc::[]
+
+== Overview
+
+ProvTrace keeps two Revyl web tests in Git under `.revyl/tests/` mirroring the AsciiDoc guides in `docs/how-to/`:
+
+* `.revyl/tests/investigate-release-gate-finding.yaml`
+* `.revyl/tests/test-rule-what-if.yaml`
+
+Automated runs start a cloud browser, execute every step against `https://stevebutler.github.io/provtrace/` (live GitHub Pages + live Convex), and terminate immediately—no standalone interactive sessions are needed, so idle timeout minutes cannot be wasted.
+
+The `.github/workflows/revyl-live.yml` workflow triggers **only** on `workflow_dispatch` (manual run) to keep free-tier usage strictly under human control. Because `.revyl/config.yaml` sets `run_test_definitions_from_git: true` and the workflow passes `from-checkout: 'true'`, CI always executes the YAML files from Git.
+
+== One-Time Setup (Run Locally)
+
+`.revyl/config.yaml` is already committed and linked to the **ProvTrace** project (`126d39dc-da66-4131-8551-94a587206f1c`), so you do not need to run `revyl init` (only run `revyl config push` if you edit `.revyl/config.yaml` later). Byte-level checks such as `@acme.dev` email redaction on downloaded `.jsonld` / `.ttl` files remain enforced by `npm run test:e2e`.
+
+Make sure `revyl auth status` shows you are signed in to the **ProvTrace** organization, then run from the repository root:
+
+[source,bash]
+----
+# 1. Validate config and test YAML without starting a browser session
+revyl config validate
+revyl test validate .revyl/tests/investigate-release-gate-finding.yaml .revyl/tests/test-rule-what-if.yaml
+
+# 2. Register both tests on the existing stevebutler.github.io web app
+revyl test create --from-file .revyl/tests/investigate-release-gate-finding.yaml --app 4e078900-886a-4c25-a09d-5d8c717c9de3 --no-open
+revyl test create --from-file .revyl/tests/test-rule-what-if.yaml --app 4e078900-886a-4c25-a09d-5d8c717c9de3 --no-open
+
+# 3. Group both tests into a single Revyl workflow
+revyl workflow create provtrace-how-tos --tests investigate-release-gate-finding,test-rule-what-if --no-open
+----
+
+Copy the workflow UUID printed in step 3 (or check `revyl workflow list --json`) and store it as the GitHub repository variable `REVYL_WORKFLOW_ID`:
+
+[source,bash]
+----
+gh variable set REVYL_WORKFLOW_ID --body "<workflow-id>"
+----
+
+Verify `REVYL_API_KEY` is already configured under **Settings → Secrets and variables → Actions → Secrets**.
+
+== Running Verification on Demand
+
+* **GitHub Actions:** Open **Actions → Revyl Live-Site Verification → Run workflow**. Leave inputs blank to run `REVYL_WORKFLOW_ID`, or supply an explicit `workflow_id` / `test_id` override. The workflow posts the clickable Revyl report link into the run summary.
+* **Local CLI:** Run `revyl workflow run provtrace-how-tos` (or a single test with `revyl test run test-rule-what-if`).

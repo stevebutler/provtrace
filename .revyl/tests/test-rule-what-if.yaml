@@ -41,7 +41,7 @@ test:
       step_description: "Scroll to the top of the page if needed and click the 'JSON DSL' button in the rule workspace header next to 'Visual Blocks'."
 
     - type: validation
-      step_description: "Verify the read-only Rule JSON DSL output contains '\"followDelegation\": false'."
+      step_description: 'Verify the read-only Rule JSON DSL output contains ''"followDelegation": false''.'
 
     - type: instructions
       step_description: "Scroll to the top of the page if needed and click '+ New Rule' in the top right of the left 'Rules (6)' sidebar."

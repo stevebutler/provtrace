@@ -20,7 +20,13 @@ test:
       step_description: "https://stevebutler.github.io/provtrace/#/rules"
 
     - type: validation
-      step_description: "Verify the heading 'Governance Rules Studio' is visible and the Rule catalog lists all six rules: GOV-001, GOV-002, GOV-003, GOV-004, GOV-005, and GOV-006."
+      step_description: "Verify the heading 'Governance Rules Studio' is visible and the left Rule catalog header shows 'Rules (6)'."
+
+    - type: instructions
+      step_description: "Scroll down slightly if needed so all six rules in the left Rule catalog are visible."
+
+    - type: validation
+      step_description: "Verify the Rule catalog lists GOV-001, GOV-002, GOV-003, GOV-004, GOV-005, and GOV-006."
 
     - type: instructions
       step_description: "Click 'GOV-004' in the Rule catalog."

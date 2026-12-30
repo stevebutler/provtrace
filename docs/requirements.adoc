@@ -1,6 +1,6 @@
 = ProvTrace Product Requirements Specification
 Stephen Butler
-v0.4.4, 2026-12-30
+v0.5.0, 2026-12-30
 :toc:
 :toclevels: 2
 
@@ -17,10 +17,10 @@ This specification is dogfooded: pull requests and commits in this repository re
 
 The backend MUST store provenance records in Convex scoped by `workspaceId` using W3C PROV primitives:
 
-* `provEntities` (`Issue`, `Requirement`, `PullRequest`, `ReleaseCandidate`, `VerificationEvidence`, `Environment`)
+* `provEntities` (`Issue`, `Requirement`, `PullRequest`, `Release`, `ReleaseCandidate`, `VerificationEvidence`, `Environment`, `EnvironmentSnapshot`)
 * `provActivities` (`IssueReport`, `IssueResolution`, `SpecAuthoring`, `CommitActivity`, `PullRequestReview`, `FormalVerification`, `ReleaseApproval`, `DeploymentActivity`, `RuleRevision`)
 * `provAgents` (`Person`, `SoftwareAgent`)
-* `provRelations` (`wasDerivedFrom`, `wasRevisionOf`, `hadMember`, `wasGeneratedBy`, `wasInvalidatedBy`, `used`, `wasAttributedTo`, `wasAssociatedWith`, `wasInformedBy`, `actedOnBehalfOf`)
+* `provRelations` (`wasDerivedFrom`, `wasRevisionOf`, `hadMember`, `wasGeneratedBy`, `wasInvalidatedBy`, `used`, `wasAttributedTo`, `wasAssociatedWith`, `wasInformedBy`, `actedOnBehalfOf`, `specializationOf`)
 
 `actedOnBehalfOf` relations MUST support an optional `activityId` attribute so multi-hop AI and human delegations can be scoped to specific activities rather than assuming permanent global delegation.
 
@@ -34,6 +34,11 @@ The system MUST provide an idempotent, admin-only seed operation populating a ca
 * `v1.0.1` (Emergency hotfix): linked via `wasRevisionOf` to `v1.0.0`, containing an untracked commit, a self-reviewed PR, a production deployment executed before formal verification finished, and a missing QA approval.
 * `v1.1.0-rc1` (AI velocity & spec gap): containing an AI-authored PR (`bot:ai-coder` `actedOnBehalfOf` Bob) approved only by Bob, an unimplemented requirement (`REQ-004`), and a staging-only deployment.
 
+Milestone 6 showcase extensions build on this baseline:
+
+* Explicit `Release` targets (`v1.0.0`, `v1.0.1`, `v1.1.0`) with planned-release promises on `Requirement`s (`REQ-004` explicitly promised for `v1.1.0`) and at least one unapproved/superseded `ReleaseCandidate` linked via `wasRevisionOf` (`REQ-019`).
+* Time-indexed `EnvironmentSnapshot` records specializing `Environment` nodes, including a multi-snapshot upgrade chain (`v1.0.0` → `v1.0.1`) on `prod-tenant-a` (`REQ-018`).
+
 [[REQ-003]]
 == REQ-003: Declarative 5-Block Governance Rule Engine
 *Status*: Approved | *Priority*: High | *Milestone*: 1
@@ -46,7 +51,7 @@ Governance rules MUST be stored as versioned declarative documents (`draft` | `a
 4. `actor_role_required` — verifies an associated activity was performed by an agent holding a required role (e.g., `QA`).
 5. `temporal_order` — verifies an upstream activity completed before the target activity started.
 
-The seeded showcase MUST include rules `GOV-001` through `GOV-006` yielding exact, unit-tested findings across `v1.0.0` (0 findings), `v1.0.1` (4 findings), and `v1.1.0-rc1` (2 findings).
+The seeded showcase MUST include rules `GOV-001` through `GOV-006` yielding exact, unit-tested findings across the Milestone 1 baseline (`v1.0.0`: 0 findings, `v1.0.1`: 4 findings, `v1.1.0-rc1`: 2 findings). Milestone 6 extensions (`REQ-018`, `REQ-019`) define updated release-scope attribution for superseded candidates and targeted `GOV-002` checks.
 
 [[REQ-004]]
 == REQ-004: Public Read-Only Showcase & Safe OAuth Login
@@ -134,7 +139,7 @@ The **Provenance Graph** tab (`#/graph`) MUST lay out nodes in chronological lef
 Connecting edges MUST use obstacle-avoiding right-angle (orthogonal) routing that renders ELK's computed waypoints with rounded corners so connectors and readable edge labels travel cleanly around intermediate nodes (falling back to smooth-step orthogonal routing from live node handles when a user drags a node manually).
 Edge labels MUST remain legible on the light dot-grid canvas (showing labels persistently where space permits or on selection/hover/highlight and `actedOnBehalfOf` delegations).
 Edge labels MUST remain stacked above edge strokes and nodes across repeated selections, and minor pointer jitter during clicks MUST preserve ELK's obstacle-avoiding routes.
-A single unified semantic color mapping MUST be shared 1:1 across graph edges, edge labels, legend chips, and **Inspector** relation pills for all W3C PROV node classes (`Entity`, `Activity`, `Agent`) and all 10 `REQ-001` relation types (`used`, `wasGeneratedBy`, `wasDerivedFrom`, `wasRevisionOf`, `wasInvalidatedBy`, `wasAssociatedWith`, `wasAttributedTo`, `wasInformedBy`, `actedOnBehalfOf`, `hadMember`).
+A single unified semantic color mapping MUST be shared 1:1 across graph edges, edge labels, legend chips, and **Inspector** relation pills for all W3C PROV node classes (`Entity`, `Activity`, `Agent`) and all 11 `REQ-001` relation types (`used`, `wasGeneratedBy`, `wasDerivedFrom`, `wasRevisionOf`, `wasInvalidatedBy`, `wasAssociatedWith`, `wasAttributedTo`, `wasInformedBy`, `actedOnBehalfOf`, `hadMember`, `specializationOf`).
 The layout MUST place a concise newcomer orientation strip, W3C PROV legend, and searchable **Release** combobox (with autocomplete filtering, an **All Releases** option, and a **Findings Only** toggle) above a full-width light dot-grid canvas with high-contrast bottom-left zoom/fit controls, and position the selected node or edge **Inspector** horizontally underneath the canvas.
 Mouse-wheel and trackpad scrolling over the graph canvas MUST scroll the page naturally rather than zooming; zooming remains available via the bottom-left controls, pinch gestures, and wheel scrolling over the minimap, clamped to readable zoom bounds (`0.35`–`1.1`).
 
@@ -166,9 +171,11 @@ All `REQ-001` types MUST follow this dual-typed class alignment:
 | Entity | `Requirement` | `pt:Requirement` | `prov:Entity` | No SDIO class; annotated with `dcterms:*` (`dcterms:isPartOf` → `sdio:VersionedFile`)
 | Entity | `Issue` | `pt:Issue` | `prov:Entity` | `sdio:Issue`
 | Entity | `PullRequest` | `pt:PullRequest` | `prov:Entity` | `sdio:ChangeRequest`
-| Entity | `ReleaseCandidate` | `pt:ReleaseCandidate` | `prov:Entity` | `sdio:Release`
+| Entity | `Release` | `pt:Release` | `prov:Entity` | `sdio:Release` — logical planned or published release target collecting promised `Requirement`s via `prov:hadMember` (`pt:plansRequirement`)
+| Entity | `ReleaseCandidate` | `pt:ReleaseCandidate` | `prov:Entity` | `sdio:Release` — concrete versioned build specializing its target `pt:Release` via `prov:specializationOf` and superseding prior candidates via `prov:wasRevisionOf`
 | Entity | `VerificationEvidence` | `pt:VerificationEvidence` | `prov:Entity` | `sdio:JobArtifact`
-| Entity | `Environment` | `pt:Environment` | `prov:Entity` | `sdio:Environment`
+| Entity | `Environment` | `pt:Environment` | `prov:Entity` | `sdio:Environment` — persistent named deployment target specialized over time by `pt:EnvironmentSnapshot`
+| Entity | `EnvironmentSnapshot` | `pt:EnvironmentSnapshot` | `prov:Entity` | No SDIO class; immutable point-in-time post-deploy inventory record specializing an `Environment` via `prov:specializationOf`
 | Entity | `GovernanceRule` | `pt:GovernanceRule` | `prov:Plan` | `sdio:ProtectionRule`
 
 | Activity | `CommitActivity` | `pt:CommitActivity` | `prov:Activity` | `sdio:Commit` — explicitly modeled as `prov:Activity`, representing the reified transformation from requirements and issues to code
@@ -197,8 +204,56 @@ Exports MUST preserve:
 
 * Dual-typed node declarations (`prov:*` plus `pt:*`/`sdio:*`) and Dublin Core metadata (`dcterms:identifier`, `dcterms:title`, `dcterms:created`, `dcterms:source`, and `dcterms:isPartOf` referencing a deterministic `sdio:VersionedFile` node for `Requirement` documents).
 * All W3C PROV relations, plus standard W3C PROV-O `prov:qualifiedDelegation` (`prov:agent`, `prov:hadActivity`, `prov:hadRole`) for activity-scoped `actedOnBehalfOf` delegations.
-* Derived `sdio:*` domain properties (`sdio:referencesIssue`, `sdio:linkedIssue`, `sdio:involvesCommit`, `sdio:hasReview`, `sdio:reviewOf`, `sdio:authoredBy`, `sdio:approvedBy`, `sdio:deployedBy`, `sdio:deploysToEnvironment`, `sdio:releasedCommit`) consistent with SDIO's declared domains and ranges.
+* Derived `sdio:*` domain properties (`sdio:referencesIssue`, `sdio:linkedIssue`, `sdio:involvesCommit`, `sdio:hasReview`, `sdio:reviewOf`, `sdio:authoredBy`, `sdio:approvedBy`, `sdio:deployedBy`, `sdio:deploysToEnvironment`, `sdio:releasedCommit`) consistent with SDIO's declared domains and ranges. `sdio:deploysToEnvironment` is derived via the 2-hop snapshot composition (`DeploymentActivity` ←`prov:wasGeneratedBy`— `EnvironmentSnapshot` —`prov:specializationOf`→ `Environment`), while remaining backward-compatible with legacy direct `DeploymentActivity` —`prov:used`→ `Environment` edges.
+* Derived `pt:*` object properties including `pt:verifiesRelease`, `pt:approvesRelease`, `pt:deploysRelease`, `pt:priorEnvironmentSnapshot`, `pt:plansRequirement`, and `pt:targetsRelease`, plus datatype property `pt:verificationMethod` serialized from `FormalVerification` attributes.
 
 **Non-PII Export Default:** Exports MUST omit raw `email` attributes on `Agent` records by default (retaining non-PII `rdfs:label`, `login`, `role`, and identifiers) so future real-workspace exports do not leak personal email addresses.
 
 The Provenance Graph tab (`#/graph`) MUST provide **Export JSON-LD** and **Export Turtle** download actions executed purely in-browser with zero backend writes.
+
+[[REQ-018]]
+== REQ-018: Time-Indexed EnvironmentSnapshot & Bounded Deployment Lineage
+*Status*: Approved | *Priority*: High | *Milestone*: 6
+
+Deployments MUST be modeled as immutable transitions from a prior environment value and a `ReleaseCandidate` to a new post-deploy `EnvironmentSnapshot` (`pt:EnvironmentSnapshot`, `prov:Entity`), where `EnvironmentSnapshot` represents the captured post-deploy inventory record itself (rather than attempting to capture full internal cloud state).
+`Environment` (`pt:Environment`, `prov:Entity`, `sdio:Environment`) remains the persistent named deployment target (e.g., `prod-tenant-a`, `staging`).
+
+Each deployment MUST use the following W3C PROV relations:
+
+* `EnvironmentSnapshot` (post) —`prov:wasGeneratedBy`→ `DeploymentActivity`
+* `EnvironmentSnapshot` (post) —`prov:specializationOf`→ `Environment`
+* `EnvironmentSnapshot` (post) —`prov:wasRevisionOf`→ `EnvironmentSnapshot` (prior, when upgrading)
+* `DeploymentActivity` —`prov:used` (`role: provtrace:deployedRelease` / `pt:deployedReleaseRole`)→ `ReleaseCandidate`
+* `DeploymentActivity` —`prov:used` (`role: provtrace:priorSnapshot` / `pt:priorSnapshotRole`)→ `EnvironmentSnapshot` (prior, when upgrading)
+
+**Bounded Full Lineage:** Clicking an `EnvironmentSnapshot` and choosing **Full Lineage** MUST traverse through its generating `DeploymentActivity` into the full upstream development lineage of the deployed `ReleaseCandidate` (`Requirement`, `Issue`, `CommitActivity`, `PullRequest`, `FormalVerification`, `VerificationEvidence`, `ReleaseApproval`) and include the immediate prior `EnvironmentSnapshot` node for upgrade context—stopping at that prior snapshot rather than expanding older releases. Traversal MUST also stop before expanding `EnvironmentSnapshot` → `prov:specializationOf` → `Environment` (which would pull in sibling snapshots) and before traversing `ReleaseCandidate` → `prov:specializationOf` → `Release` (which would pull in unrelated planned `Requirement`s or superseded candidates).
+
+**Environment History Hint:** Any `Environment` node that is the object of more than one `prov:specializationOf` relation MUST display a subtle visual history decoration (e.g., a snapshot-count badge such as `2 snapshots`) so users see that earlier snapshots exist without expanding the entire history.
+
+**Governance Traversal Boundary & Rule Continuity:** Governance upstream lineage traversal (`GOV-005`, `GOV-006`, and `traverseLineage(..., "upstream")`) MUST NOT traverse through `prov:used` edges carrying `role: provtrace:priorSnapshot` (nor continue across `EnvironmentSnapshot` → `prov:wasGeneratedBy` → prior `DeploymentActivity`), ensuring an upgrade deployment cannot silently inherit verification or approval evidence from an earlier release. Existing governance rules `GOV-005` and `GOV-006` remain valid over `DeploymentActivity` and preserve expected PyLedger findings. Separate observation/qualification pipeline activities (`pt:EnvironmentInventory` / `pt:FormalQualification`), separate inventory-tool provenance, and live cloud resource drift discovery are out of scope for this iteration.
+
+[[REQ-019]]
+== REQ-019: Explicit Release Scope, Superseded Candidates & Targeted GOV-002
+*Status*: Approved | *Priority*: High | *Milestone*: 6
+
+The model MUST distinguish logical release targets from concrete candidate builds:
+
+* `Release` (`pt:Release`, `prov:Entity`, `sdio:Release`) represents a logical planned or published release (e.g., `v1.0.0`, `v1.0.1`, `v1.1.0`).
+* Planned-release promises MUST be modeled separately from implementation links via `Release` —`prov:hadMember` (`role: provtrace:plannedRequirement` / `pt:plannedRequirementRole`)→ `Requirement` (internal ProvTrace relation role; because W3C PROV-O defines no qualified membership class for `prov:hadRole`, RDF/JSON-LD/Turtle exports express this relation via `pt:plansRequirement` and inverse `pt:targetsRelease`), rather than overloading `CommitActivity` → `PullRequest` → `ReleaseCandidate` edges.
+* Concrete `ReleaseCandidate` builds MUST realize their target `Release` via `ReleaseCandidate` —`prov:specializationOf`→ `Release`.
+* When multiple candidates exist for a release, a newer candidate MUST link to the superseded candidate via `ReleaseCandidate` (new) —`prov:wasRevisionOf`→ `ReleaseCandidate` (superseded); cross-release hotfixes continue linking via `prov:wasRevisionOf`.
+
+**Tightened `GOV-002` (Unimplemented Specification):** `GOV-002` MUST flag only `Approved` `Requirement`s explicitly promised to a `Release` that have no implementing code `CommitActivity` reaching a `ReleaseCandidate` specializing that same `Release`. Unscheduled backlog requirements with no planned `Release` MUST NOT be flagged by `GOV-002`.
+
+**Implementation Note (Finding Attribution & Rule Expressibility):** Because the baseline 5-block rule engine (`REQ-003`) does not bind variables across `where` and `must`, Milestone 6 implementation may express same-`Release` coverage via a derived computed field (following the existing `hasCodeCommits` pattern) or a dedicated check parameter. When a `Release` has multiple `ReleaseCandidate`s (such as an unapproved/superseded `v1.1.0-rc1` followed by `v1.1.0-rc2`), an unimplemented-requirement `GOV-002` finding SHOULD attribute to the targeted `Release` (or its latest non-superseded candidate) rather than duplicating across superseded candidates; expected Milestone 6 showcase finding counts MUST be updated alongside the seed changes in Slice 5.
+
+[[REQ-020]]
+== REQ-020: Deterministic CI vs. AI-Delegated Verification Provenance
+*Status*: Approved | *Priority*: Medium | *Milestone*: 6
+
+ProvTrace MUST distinguish deterministic automated verification runs from AI-assisted verification runs when modeling `FormalVerification` activities:
+
+* **Deterministic CI runner** (e.g., `agent:ci:github-actions` executing Playwright E2E checks): modeled as a `SoftwareAgent` associated with `FormalVerification` via `prov:wasAssociatedWith` (`role: provtrace:automatedVerifier` / `pt:automatedVerifierRole`) with `pt:verificationMethod` set to `"deterministic-ci"`.
+* **AI-assisted browser verifier** (e.g., `agent:ai:revyl` executing natural-language checks): modeled as a `SoftwareAgent` associated with `FormalVerification` via `prov:wasAssociatedWith` (`role: provtrace:aiVerifier` / `pt:aiVerifierRole`) with `pt:verificationMethod` set to `"ai-browser"`, accompanied by an activity-scoped `prov:actedOnBehalfOf` delegation (`activityId`, `role: provtrace:promptedBy` / `pt:promptedBy`, exported via `prov:qualifiedDelegation`) to the triggering human or workflow principal (which MUST be modeled as a `prov:Agent`—`Person` or `SoftwareAgent`—not a `prov:Activity`).
+
+Milestone 6 Track B implementation may either extend the PyLedger showcase seed or add a small second sample app/workspace verifiable by both Playwright and Revyl.

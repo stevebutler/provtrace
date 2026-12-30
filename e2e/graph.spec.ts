@@ -153,4 +153,138 @@ test.describe("Provenance Graph view", () => {
     expect(turtleText).not.toContain("@acme.dev");
     await expect(page.getByRole("status")).toContainText(".ttl");
   });
+
+  test("scrolls the page over the graph canvas, zooms via minimap, and clamps zoom bounds (#50)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 700 });
+    await page.goto("./#/graph");
+
+    const pane = page.locator(".react-flow__pane");
+    const viewport = page.locator(".react-flow__viewport");
+    await expect(pane).toBeVisible();
+    await expect(page.locator('.react-flow__node[data-id="entity:release:v1.0.1"]')).toBeVisible();
+    const getScale = async () => {
+      const transform = await viewport.evaluate((el) => getComputedStyle(el).transform);
+      const matrix = transform.match(/matrix\(([^,]+),/);
+      return matrix ? Number.parseFloat(matrix[1]) : 1;
+    };
+
+    // Wait for the ELK fitView animation to zoom out and stabilize.
+    await expect
+      .poll(async () => {
+        const first = await getScale();
+        if (first >= 0.9) return false;
+        await page.waitForTimeout(150);
+        const second = await getScale();
+        return second < 0.9 && Math.abs(second - first) < 0.002;
+      })
+      .toBe(true);
+
+    const initialScale = await getScale();
+    const initialScrollY = await page.evaluate(() => window.scrollY);
+    expect(initialScrollY).toBe(0);
+
+    const paneBox = await pane.boundingBox();
+    expect(paneBox).not.toBeNull();
+    await page.mouse.move(paneBox!.x + paneBox!.width / 2, paneBox!.y + paneBox!.height / 2);
+    await page.mouse.wheel(0, 300);
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const afterCanvasWheelScale = await getScale();
+    expect(Math.abs(afterCanvasWheelScale - initialScale)).toBeLessThan(0.01);
+
+    const minimap = page.locator(".react-flow__minimap");
+    await minimap.scrollIntoViewIfNeeded();
+    await expect(minimap).toBeVisible();
+    const minimapBox = await minimap.boundingBox();
+    expect(minimapBox).not.toBeNull();
+    await page.mouse.move(
+      minimapBox!.x + minimapBox!.width / 2,
+      minimapBox!.y + minimapBox!.height / 2,
+    );
+    await page.mouse.wheel(0, -180);
+    await expect.poll(getScale).toBeGreaterThan(initialScale);
+
+    // Clamp upper and lower bounds using the bottom-left controls.
+    const zoomIn = page.locator(".react-flow__controls-zoomin");
+    const zoomOut = page.locator(".react-flow__controls-zoomout");
+    for (let i = 0; i < 16 && (await zoomIn.isEnabled()); i++) {
+      await zoomIn.click();
+    }
+    await expect(zoomIn).toBeDisabled();
+    await expect.poll(getScale).toBeCloseTo(1.1, 2);
+
+    for (let i = 0; i < 20 && (await zoomOut.isEnabled()); i++) {
+      await zoomOut.click();
+    }
+    await expect(zoomOut).toBeDisabled();
+    await expect.poll(getScale).toBeCloseTo(0.35, 2);
+  });
+
+  test("distinguishes the lineage-focus root node from the selected node (#39)", async ({
+    page,
+  }) => {
+    await page.goto("./#/graph");
+    await page
+      .getByRole("group", { name: "Release filter" })
+      .getByRole("button", { name: "v1.0.0 (Clean)" })
+      .click();
+
+    const deployNode = page.locator('.react-flow__node[data-id="activity:deploy:DEP-100"]');
+    await expect(deployNode).toBeVisible();
+    await deployNode.click();
+
+    const nodeInspector = page.getByRole("complementary", { name: "Node inspector" });
+    await expect(nodeInspector).toBeVisible();
+    await nodeInspector.getByRole("button", { name: "Full Lineage" }).click();
+
+    await expect(deployNode.locator('[data-focus-root="true"]')).toContainText("Lineage Focus");
+    const topFocusChip = page.getByRole("button", { name: /Focus: DEP-100/ });
+    await expect(topFocusChip).toBeVisible();
+    await expect(nodeInspector.getByRole("button", { name: "Full Lineage" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    // Selecting another node keeps the focus root pin on DEP-100 and clears pressed state.
+    const reqNode = page.locator('.react-flow__node[data-id="entity:req:REQ-001"]');
+    await expect(reqNode).toBeVisible();
+    await reqNode.click();
+
+    await expect(deployNode.locator('[data-focus-root="true"]')).toBeVisible();
+    await expect(reqNode.locator('[data-focus-root="true"]')).toHaveCount(0);
+    await expect(nodeInspector.getByRole("button", { name: "Full Lineage" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(nodeInspector.getByRole("button", { name: "1-Hop" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(nodeInspector.getByText("Full Lineage focus:")).toBeVisible();
+
+    await topFocusChip.click();
+    await expect(nodeInspector.getByRole("button", { name: "Full Lineage" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    // Open an edge inside the lineage via the inspector relation pill.
+    await nodeInspector
+      .locator("ul li button")
+      .filter({ hasText: /^used$/ })
+      .first()
+      .click();
+    const edgeInspector = page.getByRole("complementary", { name: "Edge inspector" });
+    await expect(edgeInspector).toBeVisible();
+    await expect(edgeInspector.getByText("Full Lineage focus:")).toBeVisible();
+    await edgeInspector
+      .getByRole("button", { name: "DEP-100: Deploy v1.0.0 → staging", exact: true })
+      .click();
+    await expect(nodeInspector.getByRole("button", { name: "Full Lineage" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
 });

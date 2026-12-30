@@ -6,7 +6,12 @@ import { evaluateGovernanceRules } from "../../convex/lib/ruleEngine";
 import { computeElkLayout, computeElkPositions } from "./elkLayout";
 import { PROV_RELATION_COLORS } from "./provColors";
 import { buildRoundedOrthogonalPath } from "./ProvEdge";
-import { computeGraphHighlight, projectProvGraph } from "./provGraphModel";
+import {
+  computeGraphHighlight,
+  GRAPH_MAX_ZOOM,
+  GRAPH_MIN_ZOOM,
+  projectProvGraph,
+} from "./provGraphModel";
 
 describe("PROV Graph Projection & ELK Layout (REQ-006)", () => {
   const seed = buildPyLedgerShowcaseSeed();
@@ -397,5 +402,18 @@ describe("computeGraphHighlight (Issue #37)", () => {
         selectedEdgeId: "edge:missing:used:a->b",
       }).hasHighlight,
     ).toBe(false);
+  });
+});
+
+describe("Graph zoom bounds (Issue #50)", () => {
+  it("clamps zoom to finite bounds that fit full releases without over-zooming", () => {
+    expect(Number.isFinite(GRAPH_MIN_ZOOM)).toBe(true);
+    expect(Number.isFinite(GRAPH_MAX_ZOOM)).toBe(true);
+    expect(GRAPH_MIN_ZOOM).toBe(0.35);
+    expect(GRAPH_MAX_ZOOM).toBe(1.1);
+    expect(GRAPH_MIN_ZOOM).toBeGreaterThanOrEqual(0.3);
+    expect(GRAPH_MIN_ZOOM).toBeLessThan(1);
+    expect(GRAPH_MAX_ZOOM).toBeGreaterThanOrEqual(1);
+    expect(GRAPH_MAX_ZOOM).toBeLessThanOrEqual(1.25);
   });
 });

@@ -1,6 +1,6 @@
 = ProvTrace Product Requirements Specification
 Stephen Butler
-v0.4.1, 2026-12-26
+v0.4.2, 2026-12-30
 :toc:
 :toclevels: 2
 
@@ -68,6 +68,7 @@ All workspace tabs MUST provide an accessible external link to open a new GitHub
 
 The web UI MUST render the W3C PROV graph using React Flow (`@xyflow/react`) with automated ELK (`elkjs`) layout so edges route cleanly around nodes.
 Nodes MUST visually distinguish W3C PROV classes (Entity, Activity, Agent), edges MUST be first-class interactive elements (hover/click highlights and metadata popovers), and users MUST be able to toggle between 1-Hop neighborhood and Full Lineage views via node selection and popup actions.
+When a 1-Hop or Full Lineage focus is active, the focus root node MUST remain visually distinct from the currently selected node via a pinned focus decorator, and the **Inspector** MUST accurately reflect which node holds the active focus.
 
 [[REQ-007]]
 == REQ-007: Release Gate & Requirements Traceability Views
@@ -134,6 +135,7 @@ Connecting edges MUST use obstacle-avoiding right-angle (orthogonal) routing tha
 Edge labels MUST remain legible on the light dot-grid canvas (showing labels persistently where space permits or on selection/hover/highlight and `actedOnBehalfOf` delegations).
 A single unified semantic color mapping MUST be shared 1:1 across graph edges, edge labels, legend chips, and **Inspector** relation pills for all W3C PROV node classes (`Entity`, `Activity`, `Agent`) and all 10 `REQ-001` relation types (`used`, `wasGeneratedBy`, `wasDerivedFrom`, `wasRevisionOf`, `wasInvalidatedBy`, `wasAssociatedWith`, `wasAttributedTo`, `wasInformedBy`, `actedOnBehalfOf`, `hadMember`).
 The layout MUST place a concise newcomer orientation strip, W3C PROV legend, and release/findings controls above a full-width light dot-grid canvas with high-contrast bottom-left zoom/fit controls, and position the selected node or edge **Inspector** horizontally underneath the canvas.
+Mouse-wheel and trackpad scrolling over the graph canvas MUST scroll the page naturally rather than zooming; zooming remains available via the bottom-left controls, pinch gestures, and wheel scrolling over the minimap, clamped to readable zoom bounds (`0.35`–`1.1`).
 
 [[REQ-015]]
 == REQ-015: Flattened Side-by-Side Visual Rule Builder & Calm Light-Mode Tab Layouts

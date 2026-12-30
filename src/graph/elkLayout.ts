@@ -1,7 +1,7 @@
 import type { Edge, Node } from "@xyflow/react";
 import type { ELK as ElkInstance } from "elkjs/lib/elk.bundled.js";
 import type { ProvRelationType } from "../../convex/lib/provTypes";
-import type { UnifiedProvEdge, UnifiedProvNode } from "./provGraphModel";
+import type { GraphFocusMode, UnifiedProvEdge, UnifiedProvNode } from "./provGraphModel";
 
 let elkPromise: Promise<ElkInstance> | null = null;
 
@@ -33,6 +33,7 @@ export interface ProvNodeData extends Record<string, unknown> {
   isSelected: boolean;
   isDimmed: boolean;
   isFocusRoot: boolean;
+  focusRootMode: Exclude<GraphFocusMode, "all"> | null;
 }
 
 export interface ProvEdgeData extends Record<string, unknown> {

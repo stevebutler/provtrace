@@ -53,7 +53,7 @@ test("walkthrough: docs/how-to/investigate-release-gate-finding.adoc", async ({ 
   await captureWalkthroughStep(page, GUIDE_SLUG, "03-edge-inspector");
 
   // Step 5: Return to PR #11 via Connected Nodes and expand to Full Lineage.
-  await edgeInspector.getByRole("button", { name: /PR #11/ }).click();
+  await edgeInspector.getByRole("button", { name: /From · PullRequest.*PR #11/ }).click();
   await expect(nodeInspector).toBeVisible();
   await nodeInspector.getByRole("button", { name: "Full Lineage" }).click();
 

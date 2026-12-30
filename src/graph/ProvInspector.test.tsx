@@ -195,3 +195,146 @@ describe("ProvenanceGraphView RDF Export Controls (REQ-017)", () => {
     }
   });
 });
+
+describe("ProvInspector Lineage Focus Distinction (Issue #39)", () => {
+  const allNodes = makeNodeMap([DEPLOY_NODE, REQ_NODE, ENV_NODE]);
+  const deployEnvEdge: UnifiedProvEdge = {
+    edgeId: "edge:deploy-env",
+    relationType: "used",
+    subjectId: DEPLOY_NODE.nodeId,
+    objectId: ENV_NODE.nodeId,
+    attributes: {},
+  };
+
+  it("marks Full Lineage pressed only when the focus root itself is selected", () => {
+    render(
+      <ProvInspector
+        selectedNode={DEPLOY_NODE}
+        selectedEdge={null}
+        allNodes={allNodes}
+        allEdges={[deployEnvEdge]}
+        focusMode="lineage"
+        focusNode={DEPLOY_NODE}
+        onSelectNode={vi.fn()}
+        onSelectEdge={vi.fn()}
+        onSetFocus={vi.fn()}
+        onClearSelection={vi.fn()}
+      />,
+    );
+
+    const inspector = screen.getByRole("complementary", { name: "Node inspector" });
+    expect(within(inspector).getByText("Full Lineage Focus")).toBeInTheDocument();
+    expect(within(inspector).getByRole("button", { name: "Full Lineage" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(inspector).getByRole("button", { name: "1-Hop" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("clears pressed state on non-root nodes and links back to the active focus root", () => {
+    const onSelectNode = vi.fn();
+    render(
+      <ProvInspector
+        selectedNode={REQ_NODE}
+        selectedEdge={null}
+        allNodes={allNodes}
+        allEdges={[deployEnvEdge]}
+        focusMode="lineage"
+        focusNode={DEPLOY_NODE}
+        onSelectNode={onSelectNode}
+        onSelectEdge={vi.fn()}
+        onSetFocus={vi.fn()}
+        onClearSelection={vi.fn()}
+      />,
+    );
+
+    const inspector = screen.getByRole("complementary", { name: "Node inspector" });
+    expect(within(inspector).getByRole("button", { name: "Full Lineage" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(within(inspector).getByRole("button", { name: "1-Hop" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(within(inspector).getByText("Full Lineage focus:")).toBeInTheDocument();
+
+    fireEvent.click(within(inspector).getByRole("button", { name: DEPLOY_NODE.label }));
+    expect(onSelectNode).toHaveBeenCalledWith(DEPLOY_NODE.nodeId);
+  });
+
+  it("shows the active focus root link inside the Edge inspector", () => {
+    const onSelectNode = vi.fn();
+    render(
+      <ProvInspector
+        selectedNode={null}
+        selectedEdge={deployEnvEdge}
+        allNodes={allNodes}
+        allEdges={[deployEnvEdge]}
+        focusMode="lineage"
+        focusNode={DEPLOY_NODE}
+        onSelectNode={onSelectNode}
+        onSelectEdge={vi.fn()}
+        onSetFocus={vi.fn()}
+        onClearSelection={vi.fn()}
+      />,
+    );
+
+    const inspector = screen.getByRole("complementary", { name: "Edge inspector" });
+    expect(within(inspector).getByText("Full Lineage focus:")).toBeInTheDocument();
+    fireEvent.click(within(inspector).getByRole("button", { name: DEPLOY_NODE.label }));
+    expect(onSelectNode).toHaveBeenCalledWith(DEPLOY_NODE.nodeId);
+  });
+
+  it("handles 1-Hop focus labels and missing focusNode safely", () => {
+    const { rerender } = render(
+      <ProvInspector
+        selectedNode={DEPLOY_NODE}
+        selectedEdge={null}
+        allNodes={allNodes}
+        allEdges={[deployEnvEdge]}
+        focusMode="1hop"
+        focusNode={DEPLOY_NODE}
+        onSelectNode={vi.fn()}
+        onSelectEdge={vi.fn()}
+        onSetFocus={vi.fn()}
+        onClearSelection={vi.fn()}
+      />,
+    );
+
+    const inspector = screen.getByRole("complementary", { name: "Node inspector" });
+    expect(within(inspector).getByText("1-Hop Focus")).toBeInTheDocument();
+    expect(within(inspector).getByRole("button", { name: "1-Hop" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(inspector).getByRole("button", { name: "Full Lineage" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    rerender(
+      <ProvInspector
+        selectedNode={REQ_NODE}
+        selectedEdge={null}
+        allNodes={allNodes}
+        allEdges={[deployEnvEdge]}
+        focusMode="1hop"
+        focusNode={null}
+        onSelectNode={vi.fn()}
+        onSelectEdge={vi.fn()}
+        onSetFocus={vi.fn()}
+        onClearSelection={vi.fn()}
+      />,
+    );
+
+    expect(within(inspector).getByRole("button", { name: "1-Hop" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(within(inspector).queryByText("1-Hop focus:")).not.toBeInTheDocument();
+  });
+});

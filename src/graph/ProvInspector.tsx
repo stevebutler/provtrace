@@ -5,6 +5,7 @@ import {
 } from "../../convex/lib/ontologyMapping";
 import { getNodeKindStyle, getRelationStyle } from "./provColors";
 import type { GraphFocusMode, UnifiedProvEdge, UnifiedProvNode } from "./provGraphModel";
+import { PinIcon } from "./ProvNodes";
 
 export interface ProvInspectorProps {
   selectedNode: UnifiedProvNode | null;
@@ -12,10 +13,40 @@ export interface ProvInspectorProps {
   allNodes: Map<string, UnifiedProvNode>;
   allEdges: ReadonlyArray<UnifiedProvEdge>;
   focusMode: GraphFocusMode;
+  focusNode?: UnifiedProvNode | null;
   onSelectNode: (nodeId: string) => void;
   onSelectEdge: (edgeId: string) => void;
   onSetFocus: (nodeId: string, mode: GraphFocusMode) => void;
   onClearSelection: () => void;
+}
+
+function ActiveFocusContextBar({
+  focusMode,
+  focusNode,
+  helperText,
+  onSelectNode,
+}: {
+  focusMode: Exclude<GraphFocusMode, "all">;
+  focusNode: UnifiedProvNode;
+  helperText?: string;
+  onSelectNode: (nodeId: string) => void;
+}) {
+  return (
+    <div className="rounded-[6px] border border-secondary bg-secondary-container px-2.5 py-2 text-label text-on-secondary-container space-y-1">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <PinIcon size={13} />
+        <span>{focusMode === "lineage" ? "Full Lineage focus:" : "1-Hop focus:"}</span>
+        <button
+          type="button"
+          onClick={() => onSelectNode(focusNode.nodeId)}
+          className="text-left font-medium underline decoration-secondary/70 underline-offset-2 hover:decoration-secondary cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-[3px]"
+        >
+          {focusNode.label}
+        </button>
+      </div>
+      {helperText && <p className="text-on-secondary-container/90">{helperText}</p>}
+    </div>
+  );
 }
 
 function formatAttributeValue(value: unknown): string {
@@ -60,6 +91,7 @@ export function ProvInspector({
   allNodes,
   allEdges,
   focusMode,
+  focusNode = null,
   onSelectNode,
   onSelectEdge,
   onSetFocus,
@@ -131,6 +163,13 @@ export function ProvInspector({
                 Close
               </button>
             </div>
+            {focusMode !== "all" && focusNode && (
+              <ActiveFocusContextBar
+                focusMode={focusMode}
+                focusNode={focusNode}
+                onSelectNode={onSelectNode}
+              />
+            )}
           </div>
 
           <div className="lg:col-span-4 space-y-2 lg:border-r lg:border-outline-subtle lg:pr-5">
@@ -224,6 +263,9 @@ export function ProvInspector({
 
   const nodeStyle = getNodeKindStyle(selectedNode.kind);
   const ontologyTypes = getNodeOntologyTypes(selectedNode.kind, selectedNode.subType);
+  const isSelectedFocusRoot = focusMode !== "all" && focusNode?.nodeId === selectedNode.nodeId;
+  const isOneHopActive = isSelectedFocusRoot && focusMode === "1hop";
+  const isLineageActive = isSelectedFocusRoot && focusMode === "lineage";
   const outgoing = allEdges.filter((e) => e.subjectId === selectedNode.nodeId);
   const incoming = allEdges.filter((e) => e.objectId === selectedNode.nodeId);
   const attrEntries: Array<[string, unknown]> = [
@@ -255,6 +297,12 @@ export function ProvInspector({
                   {nodeStyle.label}
                 </span>
                 <span className="text-label text-ink-muted">{selectedNode.subType}</span>
+                {isSelectedFocusRoot && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-secondary bg-secondary-container px-2 py-0.5 text-label font-medium text-on-secondary-container">
+                    <PinIcon size={13} />
+                    <span>{focusMode === "lineage" ? "Full Lineage Focus" : "1-Hop Focus"}</span>
+                  </span>
+                )}
               </div>
               <h3 className="font-headline text-title font-semibold text-ink leading-snug">
                 {selectedNode.label}
@@ -300,12 +348,22 @@ export function ProvInspector({
             </div>
           )}
 
+          {focusMode !== "all" && focusNode && !isSelectedFocusRoot && (
+            <ActiveFocusContextBar
+              focusMode={focusMode}
+              focusNode={focusNode}
+              helperText="Use 1-Hop or Full Lineage below to refocus on this node."
+              onSelectNode={onSelectNode}
+            />
+          )}
+
           <div className="flex flex-wrap gap-1.5 pt-1">
             <button
               type="button"
+              aria-pressed={isOneHopActive}
               onClick={() => onSetFocus(selectedNode.nodeId, "1hop")}
-              className={`px-2.5 py-1 rounded-[6px] border text-label font-medium cursor-pointer ${
-                focusMode === "1hop"
+              className={`px-2.5 py-1 rounded-[6px] border text-label font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                isOneHopActive
                   ? "border-primary bg-primary text-on-primary"
                   : "border-outline bg-surface-card text-ink hover:bg-surface-low"
               }`}
@@ -314,9 +372,10 @@ export function ProvInspector({
             </button>
             <button
               type="button"
+              aria-pressed={isLineageActive}
               onClick={() => onSetFocus(selectedNode.nodeId, "lineage")}
-              className={`px-2.5 py-1 rounded-[6px] border text-label font-medium cursor-pointer ${
-                focusMode === "lineage"
+              className={`px-2.5 py-1 rounded-[6px] border text-label font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                isLineageActive
                   ? "border-primary bg-primary text-on-primary"
                   : "border-outline bg-surface-card text-ink hover:bg-surface-low"
               }`}
@@ -327,7 +386,7 @@ export function ProvInspector({
               <button
                 type="button"
                 onClick={() => onSetFocus(selectedNode.nodeId, "all")}
-                className="px-2.5 py-1 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink-muted hover:text-ink hover:bg-surface-low cursor-pointer"
+                className="px-2.5 py-1 rounded-[6px] border border-outline bg-surface-card text-label font-medium text-ink-muted hover:text-ink hover:bg-surface-low cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 Show All
               </button>

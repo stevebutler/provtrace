@@ -4,6 +4,10 @@ import type { GovernanceFinding } from "../../convex/lib/ruleEngine";
 export type GraphFilterPreset = "all" | "v1.0.0" | "v1.0.1" | "v1.1.0-rc1" | "findings";
 export type GraphFocusMode = "all" | "1hop" | "lineage";
 
+/** Zoom bounds fitting a full release preset without clipping while capping max zoom near 1.0rem node text. */
+export const GRAPH_MIN_ZOOM = 0.35;
+export const GRAPH_MAX_ZOOM = 1.1;
+
 export interface UnifiedProvNode {
   nodeId: string;
   kind: "entity" | "activity" | "agent";

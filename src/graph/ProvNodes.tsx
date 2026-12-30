@@ -2,6 +2,44 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 import type { ProvFlowNode } from "./elkLayout";
 import { PROV_NODE_COLORS } from "./provColors";
 
+export function PinIcon({ size = 12 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="shrink-0"
+    >
+      <path d="M5.5 2.5h5l-.75 4 2.25 2.25V10h-8V8.75L6.25 6.5z" />
+      <path d="M8 10v4" />
+    </svg>
+  );
+}
+
+function FocusPinBadge({
+  mode,
+  positionClass,
+}: {
+  mode: "1hop" | "lineage";
+  positionClass: string;
+}) {
+  return (
+    <span
+      data-focus-root="true"
+      className={`absolute z-20 inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-surface-card bg-secondary px-2 py-0.5 text-label font-medium text-on-secondary shadow-xs ${positionClass}`}
+    >
+      <PinIcon size={12} />
+      <span>{mode === "lineage" ? "Lineage Focus" : "1-Hop Focus"}</span>
+    </span>
+  );
+}
+
 function FindingBadges({ codes }: { codes: string[] }) {
   if (codes.length === 0) return null;
   return (
@@ -51,28 +89,29 @@ function DualSideHandles({ dotClass }: { dotClass: string }) {
 
 /** W3C PROV Entity rendered as a calm pastel oval/capsule (REQ-006, REQ-014). */
 export function ProvEntityNode({ data }: NodeProps<ProvFlowNode>) {
-  const { prov, isSelected, isDimmed, isFocusRoot } = data;
+  const { prov, isSelected, isDimmed, isFocusRoot, focusRootMode } = data;
   const hasFindings = prov.findings.length > 0;
   const ringClass = isSelected
     ? "border-primary ring-2 ring-primary/25"
     : hasFindings
       ? "border-finding-high"
       : "border-prov-entity-border";
+  const focusOutlineClass = isFocusRoot
+    ? "outline-2 outline-dashed outline-offset-3 outline-secondary"
+    : "";
 
   return (
     <div
-      className={`relative w-[236px] min-h-[84px] rounded-full border-2 bg-prov-entity-surface px-5 py-2.5 flex flex-col justify-center text-center transition-opacity ${ringClass} ${
+      className={`relative w-[236px] min-h-[84px] rounded-full border-2 bg-prov-entity-surface px-5 py-2.5 flex flex-col justify-center text-center transition-opacity ${ringClass} ${focusOutlineClass} ${
         isDimmed ? "opacity-25" : "opacity-100"
       }`}
     >
+      {isFocusRoot && focusRootMode && (
+        <FocusPinBadge mode={focusRootMode} positionClass="-top-3.5 right-3" />
+      )}
       <DualSideHandles dotClass="!bg-prov-entity" />
       <div className="flex items-center justify-center gap-1.5 text-label font-medium text-prov-entity">
         <span className="truncate">{prov.subType}</span>
-        {isFocusRoot && (
-          <span className="px-1.5 rounded-full bg-primary-container text-on-primary-container font-medium">
-            Focus
-          </span>
-        )}
       </div>
       <div className="font-headline text-body font-semibold text-ink leading-snug line-clamp-2 mt-0.5">
         {prov.label}
@@ -84,28 +123,29 @@ export function ProvEntityNode({ data }: NodeProps<ProvFlowNode>) {
 
 /** W3C PROV Activity rendered as a crisp teal rectangle (REQ-006, REQ-014). */
 export function ProvActivityNode({ data }: NodeProps<ProvFlowNode>) {
-  const { prov, isSelected, isDimmed, isFocusRoot } = data;
+  const { prov, isSelected, isDimmed, isFocusRoot, focusRootMode } = data;
   const hasFindings = prov.findings.length > 0;
   const ringClass = isSelected
     ? "border-primary ring-2 ring-primary/25"
     : hasFindings
       ? "border-finding-high"
       : "border-prov-activity-border";
+  const focusOutlineClass = isFocusRoot
+    ? "outline-2 outline-dashed outline-offset-3 outline-secondary"
+    : "";
 
   return (
     <div
-      className={`relative w-[244px] min-h-[84px] rounded-[6px] border-2 bg-prov-activity-surface px-4 py-2.5 flex flex-col justify-center text-center transition-opacity ${ringClass} ${
+      className={`relative w-[244px] min-h-[84px] rounded-[6px] border-2 bg-prov-activity-surface px-4 py-2.5 flex flex-col justify-center text-center transition-opacity ${ringClass} ${focusOutlineClass} ${
         isDimmed ? "opacity-25" : "opacity-100"
       }`}
     >
+      {isFocusRoot && focusRootMode && (
+        <FocusPinBadge mode={focusRootMode} positionClass="-top-3.5 right-3" />
+      )}
       <DualSideHandles dotClass="!bg-prov-activity" />
       <div className="flex items-center justify-center gap-1.5 text-label font-medium text-prov-activity">
         <span className="truncate">{prov.subType}</span>
-        {isFocusRoot && (
-          <span className="px-1.5 rounded-full bg-primary-container text-on-primary-container font-medium">
-            Focus
-          </span>
-        )}
       </div>
       <div className="font-headline text-body font-semibold text-ink leading-snug line-clamp-2 mt-0.5">
         {prov.label}
@@ -117,7 +157,7 @@ export function ProvActivityNode({ data }: NodeProps<ProvFlowNode>) {
 
 /** W3C PROV Agent rendered as a soft violet house/pentagon silhouette (REQ-006, REQ-014). */
 export function ProvAgentNode({ data }: NodeProps<ProvFlowNode>) {
-  const { prov, isSelected, isDimmed, isFocusRoot } = data;
+  const { prov, isSelected, isDimmed, isFocusRoot, focusRootMode } = data;
   const isAi = prov.subType === "SoftwareAgent";
   const agentColors = PROV_NODE_COLORS.agent;
   const strokeColor = isSelected ? "#2F6A4F" : agentColors.stroke;
@@ -128,11 +168,23 @@ export function ProvAgentNode({ data }: NodeProps<ProvFlowNode>) {
         isDimmed ? "opacity-25" : "opacity-100"
       }`}
     >
+      {isFocusRoot && focusRootMode && (
+        <FocusPinBadge mode={focusRootMode} positionClass="-top-3.5 left-1/2 -translate-x-1/2" />
+      )}
       <svg
         aria-hidden="true"
         viewBox="0 0 208 84"
-        className="absolute inset-0 w-full h-full pointer-events-none"
+        className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
       >
+        {isFocusRoot && (
+          <polygon
+            points="104,-3 211,18 211,87 -3,87 -3,18"
+            fill="none"
+            stroke="var(--pt-secondary)"
+            strokeWidth={2}
+            strokeDasharray="5 3"
+          />
+        )}
         <polygon
           points="104,2 206,22 206,82 2,82 2,22"
           fill={agentColors.surface}
@@ -168,11 +220,6 @@ export function ProvAgentNode({ data }: NodeProps<ProvFlowNode>) {
 
       <div className="relative z-10 flex items-center justify-center gap-1 text-label font-medium text-prov-agent">
         <span>{isAi ? "AI Assistant" : "Person"}</span>
-        {isFocusRoot && (
-          <span className="px-1.5 rounded-full bg-primary-container text-on-primary-container font-medium">
-            Focus
-          </span>
-        )}
       </div>
       <div className="relative z-10 font-headline text-body font-semibold text-ink truncate mt-0.5">
         {prov.label}

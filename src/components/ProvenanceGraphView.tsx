@@ -32,6 +32,8 @@ import { getNodeKindStyle, getRelationColor } from "../graph/provColors";
 import { PROV_EDGE_TYPES } from "../graph/ProvEdge";
 import {
   computeGraphHighlight,
+  GRAPH_MAX_ZOOM,
+  GRAPH_MIN_ZOOM,
   type GraphFilterPreset,
   type GraphFocusMode,
   projectProvGraph,
@@ -40,7 +42,7 @@ import {
   type UnifiedProvNode,
 } from "../graph/provGraphModel";
 import { ProvInspector } from "../graph/ProvInspector";
-import { PROV_NODE_TYPES } from "../graph/ProvNodes";
+import { PinIcon, PROV_NODE_TYPES } from "../graph/ProvNodes";
 import type { GraphInspectTarget } from "../lib/showcaseData";
 
 const PRESETS: ReadonlyArray<{ id: GraphFilterPreset; label: string }> = [
@@ -119,6 +121,8 @@ function ProvenanceGraphCanvas({
   const [draggedNodeIds, setDraggedNodeIds] = useState<Set<string>>(() => new Set());
   const [layoutError, setLayoutError] = useState<string | null>(null);
   const [layoutRetryToken, setLayoutRetryToken] = useState(0);
+  const [layoutRevision, setLayoutRevision] = useState(0);
+  const [appliedLayoutRevision, setAppliedLayoutRevision] = useState(0);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   // Sync external jump-to-graph requests (e.g., from Release Gate findings or Traceability Matrix)
@@ -181,10 +185,7 @@ function ProvenanceGraphCanvas({
         if (cancelled) return;
         setPositions(nextPositions);
         setEdgeRoutes(nextRoutes);
-        requestAnimationFrame(() => {
-          if (cancelled) return;
-          void fitView({ padding: 0.14, duration: 250 });
-        });
+        setLayoutRevision((n) => n + 1);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -195,7 +196,7 @@ function ProvenanceGraphCanvas({
     return () => {
       cancelled = true;
     };
-  }, [layoutKey, layoutRetryToken, projected.nodes, projected.edges, fitView]);
+  }, [layoutKey, layoutRetryToken, projected.nodes, projected.edges]);
 
   const handleSelectEdge = useCallback((edgeId: string) => {
     setSelectedEdgeId(edgeId);
@@ -244,6 +245,7 @@ function ProvenanceGraphCanvas({
             isSelected: selectedNodeId === node.nodeId,
             isDimmed: hasHighlight && !highlightedNodeIds.has(node.nodeId),
             isFocusRoot: focusNodeId === node.nodeId && focusMode !== "all",
+            focusRootMode: focusNodeId === node.nodeId && focusMode !== "all" ? focusMode : null,
           },
         };
       });
@@ -285,11 +287,15 @@ function ProvenanceGraphCanvas({
         };
       }),
     );
+    if (layoutRevision > 0) {
+      setAppliedLayoutRevision(layoutRevision);
+    }
   }, [
     projected.nodes,
     projected.edges,
     positions,
     edgeRoutes,
+    layoutRevision,
     draggedNodeIds,
     selectedNodeId,
     selectedEdgeId,
@@ -299,6 +305,15 @@ function ProvenanceGraphCanvas({
     setFlowNodes,
     setFlowEdges,
   ]);
+
+  // Fit the viewport only after React Flow commits the updated ELK node positions.
+  useEffect(() => {
+    if (appliedLayoutRevision === 0) return;
+    const frame = requestAnimationFrame(() => {
+      void fitView({ padding: 0.14, duration: 250 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [appliedLayoutRevision, fitView]);
 
   // Dismiss context menu on Escape
   useEffect(() => {
@@ -369,6 +384,8 @@ function ProvenanceGraphCanvas({
     [rawGraph, projected.nodes, preset, focusMode, focusNodeId],
   );
 
+  const focusNode: UnifiedProvNode | null =
+    focusNodeId && focusMode !== "all" ? allNodesMap.get(focusNodeId) ?? null : null;
   const selectedNode: UnifiedProvNode | null = selectedNodeId
     ? allNodesMap.get(selectedNodeId) ?? null
     : null;
@@ -453,17 +470,28 @@ function ProvenanceGraphCanvas({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {focusMode !== "all" && focusNodeId && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFocusMode("all");
-                  setFocusNodeId(null);
-                }}
-                className="px-2.5 py-1 rounded-[6px] border border-primary bg-primary-container text-label font-medium text-on-primary-container hover:opacity-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                Clear {focusMode === "1hop" ? "1-Hop" : "Lineage"} Focus ×
-              </button>
+            {focusMode !== "all" && focusNode && (
+              <>
+                <button
+                  type="button"
+                  title={focusNode.label}
+                  onClick={() => handleSelectNode(focusNode.nodeId)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-secondary bg-secondary-container text-label font-medium text-on-secondary-container hover:opacity-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <PinIcon size={13} />
+                  <span className="max-w-[260px] truncate">Focus: {focusNode.label}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFocusMode("all");
+                    setFocusNodeId(null);
+                  }}
+                  className="px-2.5 py-1 rounded-[6px] border border-primary bg-primary-container text-label font-medium text-on-primary-container hover:opacity-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Clear {focusMode === "1hop" ? "1-Hop" : "Lineage"} Focus ×
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -527,8 +555,11 @@ function ProvenanceGraphCanvas({
             setContextMenu(null);
           }}
           fitView
-          minZoom={0.2}
-          maxZoom={1.8}
+          zoomOnScroll={false}
+          preventScrolling={false}
+          zoomOnPinch={true}
+          minZoom={GRAPH_MIN_ZOOM}
+          maxZoom={GRAPH_MAX_ZOOM}
           proOptions={{ hideAttribution: true }}
         >
           <Background color="#D5CBC0" gap={20} size={1.2} />
@@ -603,6 +634,7 @@ function ProvenanceGraphCanvas({
         allNodes={allNodesMap}
         allEdges={fullGraph.edges}
         focusMode={focusMode}
+        focusNode={focusNode}
         onSelectNode={handleSelectNode}
         onSelectEdge={handleSelectEdge}
         onSetFocus={handleSetFocus}

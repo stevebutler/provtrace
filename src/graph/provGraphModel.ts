@@ -1,8 +1,62 @@
 import type { ProvRelationType, SeedActivity, SeedAgent, SeedEntity, SeedRelation } from "../../convex/lib/provTypes";
 import type { GovernanceFinding } from "../../convex/lib/ruleEngine";
 
-export type GraphFilterPreset = "all" | "v1.0.0" | "v1.0.1" | "v1.1.0-rc1" | "findings";
+export type GraphFilterPreset = "all" | "findings" | (string & {});
 export type GraphFocusMode = "all" | "1hop" | "lineage";
+
+export interface GraphReleaseSummary {
+  version: string;
+  label: string;
+  channel?: string;
+  findingCount: number;
+  createdAt?: string;
+}
+
+/** Extracts all ReleaseCandidate releases with finding counts for scalable selection (Issue #52). */
+export function listGraphReleaseOptions(
+  raw: RawProvGraphData,
+  findings: ReadonlyArray<GovernanceFinding>,
+): GraphReleaseSummary[] {
+  const findingsByRelease = new Map<string, number>();
+  for (const finding of findings) {
+    if (!finding.release) continue;
+    findingsByRelease.set(finding.release, (findingsByRelease.get(finding.release) ?? 0) + 1);
+  }
+
+  const seen = new Set<string>();
+  const releases: Array<GraphReleaseSummary & { order: number }> = [];
+  raw.entities.forEach((entity, order) => {
+    if (entity.entityType !== "ReleaseCandidate") return;
+    const version =
+      typeof entity.attributes.version === "string"
+        ? entity.attributes.version
+        : entity.nodeId.replace(/^entity:release:/, "");
+    if (!version || seen.has(version)) return;
+    seen.add(version);
+    releases.push({
+      version,
+      label: entity.label,
+      channel: typeof entity.attributes.channel === "string" ? entity.attributes.channel : undefined,
+      findingCount: findingsByRelease.get(version) ?? 0,
+      createdAt: entity.createdAt,
+      order,
+    });
+  });
+
+  releases.sort((a, b) => {
+    if (a.createdAt && b.createdAt) {
+      if (a.createdAt < b.createdAt) return -1;
+      if (a.createdAt > b.createdAt) return 1;
+    } else if (a.createdAt && !b.createdAt) {
+      return -1;
+    } else if (!a.createdAt && b.createdAt) {
+      return 1;
+    }
+    return a.order - b.order;
+  });
+
+  return releases.map(({ order: _order, ...summary }) => summary);
+}
 
 /** Zoom bounds fitting a full release preset without clipping while capping max zoom near 1.0rem node text. */
 export const GRAPH_MIN_ZOOM = 0.35;

@@ -1,6 +1,6 @@
 = ProvTrace Product Requirements Specification
 Stephen Butler
-v0.4.3, 2026-12-30
+v0.4.4, 2026-12-30
 :toc:
 :toclevels: 2
 
@@ -76,7 +76,7 @@ When a 1-Hop or Full Lineage focus is active, the focus root node MUST remain vi
 
 The web UI MUST provide:
 
-* A **Release Gate & Findings** view driven live by active governance rules, where clicking any finding navigates directly to and focuses the offending node in the provenance graph.
+* A **Release Gate & Findings** view driven live by active governance rules, with a searchable **Release** combobox (including autocomplete filtering and an **All Releases** option) paired with a gate status summary for the active selection; clicking any finding navigates directly to and focuses the offending node in the provenance graph.
 * A **Requirements Traceability Matrix** summarizing each `Requirement` from specification through issues, PRs, commits, verification, and compliance status.
 
 [[REQ-008]]
@@ -135,7 +135,7 @@ Connecting edges MUST use obstacle-avoiding right-angle (orthogonal) routing tha
 Edge labels MUST remain legible on the light dot-grid canvas (showing labels persistently where space permits or on selection/hover/highlight and `actedOnBehalfOf` delegations).
 Edge labels MUST remain stacked above edge strokes and nodes across repeated selections, and minor pointer jitter during clicks MUST preserve ELK's obstacle-avoiding routes.
 A single unified semantic color mapping MUST be shared 1:1 across graph edges, edge labels, legend chips, and **Inspector** relation pills for all W3C PROV node classes (`Entity`, `Activity`, `Agent`) and all 10 `REQ-001` relation types (`used`, `wasGeneratedBy`, `wasDerivedFrom`, `wasRevisionOf`, `wasInvalidatedBy`, `wasAssociatedWith`, `wasAttributedTo`, `wasInformedBy`, `actedOnBehalfOf`, `hadMember`).
-The layout MUST place a concise newcomer orientation strip, W3C PROV legend, and release/findings controls above a full-width light dot-grid canvas with high-contrast bottom-left zoom/fit controls, and position the selected node or edge **Inspector** horizontally underneath the canvas.
+The layout MUST place a concise newcomer orientation strip, W3C PROV legend, and searchable **Release** combobox (with autocomplete filtering, an **All Releases** option, and a **Findings Only** toggle) above a full-width light dot-grid canvas with high-contrast bottom-left zoom/fit controls, and position the selected node or edge **Inspector** horizontally underneath the canvas.
 Mouse-wheel and trackpad scrolling over the graph canvas MUST scroll the page naturally rather than zooming; zooming remains available via the bottom-left controls, pinch gestures, and wheel scrolling over the minimap, clamped to readable zoom bounds (`0.35`–`1.1`).
 
 [[REQ-015]]

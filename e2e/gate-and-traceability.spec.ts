@@ -8,12 +8,18 @@ test.describe("Release Gate and Traceability Matrix views", () => {
     await expect(page).toHaveURL(/#\/gate$/);
     await expect(page.getByRole("heading", { name: "Release Gate & Findings" })).toBeVisible();
 
-    await page.getByRole("button", { name: /v1\.0\.0.*GATE PASS/i }).click();
+    const releaseCombobox = page.getByRole("combobox", { name: "Release" });
+    await expect(releaseCombobox).toHaveValue("All Releases");
+
+    await releaseCombobox.click();
+    await page.getByRole("option", { name: /v1\.0\.0.*GATE PASS/i }).click();
     await expect(
       page.getByText("Zero governance findings for v1.0.0. Release gate passed."),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: /v1\.0\.1/ }).click();
+    await releaseCombobox.fill("1.0.1");
+    await releaseCombobox.press("Enter");
+    await expect(releaseCombobox).toHaveValue("v1.0.1");
     const findingsRegion = page.getByRole("region", { name: /Active Findings/i });
     await expect(findingsRegion).toBeVisible();
 

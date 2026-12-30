@@ -1,5 +1,12 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+async function selectRelease(page: Page, optionName: string) {
+  const combobox = page.getByRole("combobox", { name: "Release" });
+  await combobox.click();
+  await page.getByRole("option", { name: new RegExp(optionName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") }).click();
+  await expect(combobox).toHaveValue(optionName);
+}
 
 test.describe("Provenance Graph view", () => {
   test("switches release presets and inspects node and edge compact URIs", async ({ page }) => {
@@ -24,9 +31,12 @@ test.describe("Provenance Graph view", () => {
     await expect(nodeInspector.getByText("prov:Activity")).toBeVisible();
     await expect(nodeInspector.getByText("sdio:Commit")).toBeVisible();
 
-    // Switching presets directly clears stale selection so the new graph stays readable.
-    const presetGroup = page.getByRole("group", { name: "Release filter" });
-    await presetGroup.getByRole("button", { name: "v1.1.0-rc1 (AI)" }).click();
+    // Switching releases via the combobox clears stale selection so the new graph stays readable.
+    const releaseCombobox = page.getByRole("combobox", { name: "Release" });
+    await releaseCombobox.click();
+    await releaseCombobox.fill("v1.1.0");
+    await releaseCombobox.press("Enter");
+    await expect(releaseCombobox).toHaveValue("v1.1.0-rc1");
 
     await expect(page.getByRole("complementary", { name: "Inspector empty state" })).toBeVisible();
     await expect(page.locator(".react-flow__node .opacity-25")).toHaveCount(0);
@@ -43,11 +53,25 @@ test.describe("Provenance Graph view", () => {
     await expect(edgeInspector.getByText("prov:actedOnBehalfOf")).toBeVisible();
     await expect(edgeInspector.getByText("Mapped Terms")).toBeVisible();
 
-    await presetGroup.getByRole("button", { name: "v1.0.0 (Clean)" }).click();
+    // Pressing Escape cancels filtering without changing the selected release.
+    await releaseCombobox.click();
+    await releaseCombobox.fill("v1.0.0");
+    await releaseCombobox.press("Escape");
+    await expect(releaseCombobox).toHaveValue("v1.1.0-rc1");
+
+    await selectRelease(page, "v1.0.0");
     await expect(page.locator('.react-flow__node[data-id="entity:release:v1.0.0"]')).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
 
-    await presetGroup.getByRole("button", { name: "All Releases" }).click();
+    // Findings Only toggle filters separately and restores cleanly to All Releases.
+    const findingsToggle = page.getByRole("button", { name: "Findings Only" });
+    await findingsToggle.click();
+    await expect(findingsToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(releaseCombobox).toHaveValue("");
+    await findingsToggle.click();
+    await expect(findingsToggle).toHaveAttribute("aria-pressed", "false");
+
+    await selectRelease(page, "All Releases");
     await expect(page.locator('.react-flow__node[data-id="entity:release:v1.0.1"]')).toBeVisible();
     await expect(page.locator('.react-flow__node[data-id="entity:release:v1.1.0-rc1"]')).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
@@ -119,7 +143,7 @@ test.describe("Provenance Graph view", () => {
 
   test("downloads valid, email-redacted JSON-LD and Turtle exports", async ({ page }) => {
     await page.goto("./#/graph");
-    await page.getByRole("group", { name: "Release filter" }).getByRole("button", { name: "All Releases" }).click();
+    await selectRelease(page, "All Releases");
     await expect(page.locator('.react-flow__node[data-id="entity:release:v1.0.1"]')).toBeVisible();
 
     const jsonLdDownloadPromise = page.waitForEvent("download");
@@ -226,10 +250,7 @@ test.describe("Provenance Graph view", () => {
     page,
   }) => {
     await page.goto("./#/graph");
-    await page
-      .getByRole("group", { name: "Release filter" })
-      .getByRole("button", { name: "v1.0.0 (Clean)" })
-      .click();
+    await selectRelease(page, "v1.0.0");
 
     const deployNode = page.locator('.react-flow__node[data-id="activity:deploy:DEP-100"]');
     await expect(deployNode).toBeVisible();
@@ -292,10 +313,7 @@ test.describe("Provenance Graph view", () => {
     page,
   }) => {
     await page.goto("./#/graph");
-    await page
-      .getByRole("group", { name: "Release filter" })
-      .getByRole("button", { name: "All Releases" })
-      .click();
+    await selectRelease(page, "All Releases");
 
     const commitNode = page.locator('.react-flow__node[data-id="activity:commit:c3c4d52"]');
     const issue3Node = page.locator('.react-flow__node[data-id="entity:issue:3"]');

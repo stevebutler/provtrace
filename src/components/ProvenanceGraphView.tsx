@@ -36,6 +36,7 @@ import {
   GRAPH_MIN_ZOOM,
   type GraphFilterPreset,
   type GraphFocusMode,
+  listGraphReleaseOptions,
   projectProvGraph,
   type RawProvGraphData,
   type UnifiedProvEdge,
@@ -44,14 +45,7 @@ import {
 import { ProvInspector } from "../graph/ProvInspector";
 import { PinIcon, PROV_NODE_TYPES } from "../graph/ProvNodes";
 import type { GraphInspectTarget } from "../lib/showcaseData";
-
-const PRESETS: ReadonlyArray<{ id: GraphFilterPreset; label: string }> = [
-  { id: "all", label: "All Releases" },
-  { id: "v1.0.0", label: "v1.0.0 (Clean)" },
-  { id: "v1.0.1", label: "v1.0.1 (Hotfix)" },
-  { id: "v1.1.0-rc1", label: "v1.1.0-rc1 (AI)" },
-  { id: "findings", label: "Findings Only" },
-];
+import { ReleaseCombobox, type ReleaseComboboxOption } from "./ReleaseCombobox";
 
 interface ContextMenuState {
   nodeId: string;
@@ -397,6 +391,43 @@ function ProvenanceGraphCanvas({
     [rawGraph, projected.nodes, preset, focusMode, focusNodeId],
   );
 
+  const releaseSummaries = useMemo(
+    () => listGraphReleaseOptions(rawGraph, findings),
+    [rawGraph, findings],
+  );
+
+  const releaseOptions = useMemo<ReleaseComboboxOption[]>(
+    () => [
+      {
+        value: "all",
+        label: "All Releases",
+        badge: `${releaseSummaries.length} releases`,
+        badgeTone: "neutral",
+        meta: `${findings.length} findings`,
+      },
+      ...releaseSummaries.map((release) => ({
+        value: release.version,
+        label: release.version,
+        badge:
+          release.findingCount === 0
+            ? "Pass"
+            : `${release.findingCount} finding${release.findingCount === 1 ? "" : "s"}`,
+        badgeTone: release.findingCount === 0 ? ("pass" as const) : ("fail" as const),
+        meta: release.channel,
+      })),
+    ],
+    [releaseSummaries, findings.length],
+  );
+
+  const handleSelectPreset = useCallback((nextPreset: GraphFilterPreset) => {
+    setPreset(nextPreset);
+    setFocusMode("all");
+    setFocusNodeId(null);
+    setSelectedNodeId(null);
+    setSelectedEdgeId(null);
+    setContextMenu(null);
+  }, []);
+
   const focusNode: UnifiedProvNode | null =
     focusNodeId && focusMode !== "all" ? allNodesMap.get(focusNodeId) ?? null : null;
   const selectedNode: UnifiedProvNode | null = selectedNodeId
@@ -455,31 +486,26 @@ function ProvenanceGraphCanvas({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-subtle">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Release filter">
-            {PRESETS.map((p) => {
-              const active = preset === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setPreset(p.id);
-                    setFocusMode("all");
-                    setFocusNodeId(null);
-                    setSelectedNodeId(null);
-                    setSelectedEdgeId(null);
-                    setContextMenu(null);
-                  }}
-                  className={`px-3 py-1 rounded-[6px] text-label font-medium border transition-colors cursor-pointer ${
-                    active
-                      ? "bg-primary border-primary text-on-primary"
-                      : "bg-surface-card text-ink border-outline hover:bg-surface-container"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            <ReleaseCombobox
+              label="Release"
+              options={releaseOptions}
+              value={preset === "findings" ? "" : preset}
+              placeholder="Findings Only — pick release…"
+              onChange={handleSelectPreset}
+            />
+            <button
+              type="button"
+              aria-pressed={preset === "findings"}
+              onClick={() => handleSelectPreset(preset === "findings" ? "all" : "findings")}
+              className={`px-3 py-1.5 rounded-[6px] text-label font-medium border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                preset === "findings"
+                  ? "bg-primary border-primary text-on-primary"
+                  : "bg-surface-card text-ink border-outline hover:bg-surface-container"
+              }`}
+            >
+              Findings Only
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

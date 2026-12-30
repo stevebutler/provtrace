@@ -15,7 +15,7 @@ Walk through a failing governance check from the **Release Gate** summary down t
 == Steps
 
 . Open the **Release Gate** tab (`#/gate`) to view **Release Gate & Findings**.
-. Click the **`v1.0.1`** release card (marked **`FAIL`**) to filter **Active Findings** to that release.
+. In the **Release** combobox, select **`v1.0.1`** (marked **`FAIL · 4`**) to filter **Active Findings** to that release.
 . Locate the **`GOV-004`** finding on `entity:pr:11` (`PR #11`) and click **Inspect in Graph →**.
   ProvTrace switches to **`#/graph`** with **1-Hop** focus active (**Clear 1-Hop Focus ×** is visible) and opens the **Node inspector**, showing the ontology compact URIs:
   * `pt:PullRequest`

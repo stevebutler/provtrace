@@ -10,6 +10,7 @@ import {
   computeGraphHighlight,
   GRAPH_MAX_ZOOM,
   GRAPH_MIN_ZOOM,
+  listGraphReleaseOptions,
   projectProvGraph,
 } from "./provGraphModel";
 
@@ -469,5 +470,43 @@ describe("Graph zoom bounds (Issue #50)", () => {
     expect(GRAPH_MIN_ZOOM).toBeLessThan(1);
     expect(GRAPH_MAX_ZOOM).toBeGreaterThanOrEqual(1);
     expect(GRAPH_MAX_ZOOM).toBeLessThanOrEqual(1.25);
+  });
+});
+
+describe("listGraphReleaseOptions (Issue #52)", () => {
+  const seed = buildPyLedgerShowcaseSeed();
+  const evalResult = evaluateGovernanceRules(seed, buildDefaultGovernanceRules());
+
+  it("extracts seeded releases and extra ReleaseCandidate entities with finding counts", () => {
+    const extended = {
+      ...seed,
+      entities: [
+        ...seed.entities,
+        {
+          nodeId: "entity:release:v1.2.0",
+          entityType: "ReleaseCandidate" as const,
+          label: "Release v1.2.0",
+          source: "release-pipeline",
+          createdAt: "2026-10-12T10:00:00Z",
+          attributes: { version: "v1.2.0", channel: "beta" },
+        },
+        // Duplicate version should be deduplicated cleanly.
+        {
+          nodeId: "entity:release:v1.2.0-dup",
+          entityType: "ReleaseCandidate" as const,
+          label: "Duplicate v1.2.0",
+          source: "release-pipeline",
+          createdAt: "2026-10-12T11:00:00Z",
+          attributes: { version: "v1.2.0", channel: "beta" },
+        },
+      ],
+    };
+
+    const options = listGraphReleaseOptions(extended, evalResult.findings);
+    expect(options.map((o) => o.version)).toEqual(["v1.0.0", "v1.0.1", "v1.1.0-rc1", "v1.2.0"]);
+    expect(options.find((o) => o.version === "v1.0.0")?.findingCount).toBe(0);
+    expect(options.find((o) => o.version === "v1.0.1")?.findingCount).toBe(4);
+    expect(options.find((o) => o.version === "v1.1.0-rc1")?.findingCount).toBe(2);
+    expect(options.find((o) => o.version === "v1.2.0")?.channel).toBe("beta");
   });
 });

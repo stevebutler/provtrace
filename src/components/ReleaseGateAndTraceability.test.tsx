@@ -5,26 +5,42 @@ import { ReleaseGateView } from "./ReleaseGateView";
 import { TraceabilityMatrixView } from "./TraceabilityMatrixView";
 
 describe("Release Gate & Traceability Matrix Views (REQ-007)", () => {
-  it("renders per-release gate status cards, filters findings, and jumps to the graph", () => {
+  it("filters findings via the searchable Release combobox and jumps to the graph", () => {
     const onInspect = vi.fn();
     render(<ReleaseGateView convexConfigured={false} onInspectNode={onInspect} />);
 
-    expect(screen.getByText("GATE PASS")).toBeInTheDocument();
-    expect(screen.getByText("FAIL · 4")).toBeInTheDocument();
-    expect(screen.getByText("FAIL · 2")).toBeInTheDocument();
+    expect(screen.getByText("3 Releases Audited")).toBeInTheDocument();
+    expect(screen.getByText("1 passing")).toBeInTheDocument();
+    expect(screen.getByText("2 failing")).toBeInTheDocument();
     expect(screen.getByText("Active Findings (6)")).toBeInTheDocument();
 
-    // Filter to clean release v1.0.0
-    fireEvent.click(screen.getByRole("button", { name: /v1\.0\.0/i }));
+    const combobox = screen.getByRole("combobox", { name: "Release" });
+    expect(combobox).toHaveValue("All Releases");
+
+    // Filter to clean release v1.0.0 via click
+    fireEvent.focus(combobox);
+    fireEvent.click(screen.getByRole("option", { name: /v1\.0\.0/i }));
+    expect(combobox).toHaveValue("v1.0.0");
+    expect(screen.getByText("GATE PASS")).toBeInTheDocument();
     expect(screen.getByText(/Zero governance findings for v1\.0\.0/i)).toBeInTheDocument();
 
-    // Filter to v1.0.1 and inspect first finding
-    fireEvent.click(screen.getByRole("button", { name: /v1\.0\.1/i }));
+    // Filter to v1.0.1 via autocomplete typing + Enter
+    fireEvent.focus(combobox);
+    fireEvent.change(combobox, { target: { value: "1.0.1" } });
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    fireEvent.keyDown(combobox, { key: "Enter" });
+    expect(combobox).toHaveValue("v1.0.1");
+    expect(screen.getByText("FAIL · 4")).toBeInTheDocument();
     expect(screen.getByText("Active Findings (4)")).toBeInTheDocument();
 
     const inspectButtons = screen.getAllByRole("button", { name: /Inspect in Graph/i });
     fireEvent.click(inspectButtons[0]);
     expect(onInspect).toHaveBeenCalledWith(expect.any(String), "1hop");
+
+    // Reset back to All Releases
+    fireEvent.click(screen.getByRole("button", { name: "Show all releases" }));
+    expect(combobox).toHaveValue("All Releases");
+    expect(screen.getByText("Active Findings (6)")).toBeInTheDocument();
   });
 
   it("renders Requirements Traceability Matrix with compliance badges and Full Lineage jump", () => {
@@ -63,10 +79,9 @@ describe("Release Gate & Traceability Matrix Views (REQ-007)", () => {
       <ReleaseGateView convexConfigured={false} onInspectNode={onInspect} />,
     );
 
-    const allBtn = screen.getByRole("button", { name: /ALL RELEASES/i });
-    const v1Btn = screen.getByRole("button", { name: /v1\.0\.0/i });
-    expect(allBtn).toHaveAttribute("aria-pressed", "true");
-    expect(v1Btn).toHaveAttribute("aria-pressed", "false");
+    const combobox = screen.getByRole("combobox", { name: "Release" });
+    expect(combobox).toHaveAttribute("aria-expanded", "false");
+    expect(combobox).toHaveValue("All Releases");
 
     const findingsRegion = screen.getByRole("region", { name: /Active Findings/i });
     expect(findingsRegion).toHaveAttribute("tabindex", "0");
@@ -76,9 +91,11 @@ describe("Release Gate & Traceability Matrix Views (REQ-007)", () => {
         .every((th) => th.getAttribute("scope") === "col"),
     ).toBe(true);
 
-    fireEvent.click(v1Btn);
-    expect(allBtn).toHaveAttribute("aria-pressed", "false");
-    expect(v1Btn).toHaveAttribute("aria-pressed", "true");
+    fireEvent.focus(combobox);
+    expect(combobox).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("option", { name: /v1\.0\.0/i }));
+    expect(combobox).toHaveValue("v1.0.0");
+    expect(combobox).toHaveAttribute("aria-expanded", "false");
     unmount();
 
     const { unmount: unmountMatrix } = render(

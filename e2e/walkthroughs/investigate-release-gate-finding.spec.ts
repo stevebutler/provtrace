@@ -13,8 +13,10 @@ test("walkthrough: docs/how-to/investigate-release-gate-finding.adoc", async ({ 
   await expect(page).toHaveURL(/#\/gate$/);
   await expect(page.getByRole("heading", { name: "Release Gate & Findings" })).toBeVisible();
 
-  // Step 2: Filter Active Findings to v1.0.1 (FAIL).
-  await page.getByRole("button", { name: /v1\.0\.1.*FAIL/i }).click();
+  // Step 2: Filter Active Findings to v1.0.1 (FAIL · 4) via the Release combobox.
+  const releaseCombobox = page.getByRole("combobox", { name: "Release" });
+  await releaseCombobox.click();
+  await page.getByRole("option", { name: /v1\.0\.1.*FAIL · 4/i }).click();
   const findingsRegion = page.getByRole("region", { name: /Active Findings/i });
   await expect(findingsRegion).toBeVisible();
   await captureWalkthroughStep(page, GUIDE_SLUG, "01-release-gate");

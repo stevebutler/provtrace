@@ -240,6 +240,10 @@ function ProvenanceGraphCanvas({
           id: node.nodeId,
           type: nodeTypeKey(node.kind),
           position,
+          zIndex:
+            selectedNodeId === node.nodeId || (focusNodeId === node.nodeId && focusMode !== "all")
+              ? 6
+              : 5,
           data: {
             prov: node,
             isSelected: selectedNodeId === node.nodeId,
@@ -268,6 +272,7 @@ function ProvenanceGraphCanvas({
           sourceHandle: forward ? "right-out" : "left-out",
           targetHandle: forward ? "left-in" : "right-in",
           type: "provEdge",
+          zIndex: isSelected ? 2 : isHighlighted ? 1 : 0,
           animated: isSelected || (isHighlighted && edge.relationType === "actedOnBehalfOf"),
           markerEnd: {
             type: MarkerType.ArrowClosed,
@@ -346,14 +351,22 @@ function ProvenanceGraphCanvas({
     [],
   );
 
-  const handleNodeDragStart: OnNodeDrag<ProvFlowNode> = useCallback((_event, node) => {
-    setDraggedNodeIds((prev) => {
-      if (prev.has(node.id)) return prev;
-      const next = new Set(prev);
-      next.add(node.id);
-      return next;
-    });
-  }, []);
+  // Mark a node dragged only after meaningful displacement so click jitter preserves ELK routes.
+  const handleNodeDrag: OnNodeDrag<ProvFlowNode> = useCallback(
+    (_event, node) => {
+      const origin = positions.get(node.id);
+      if (origin && Math.hypot(node.position.x - origin.x, node.position.y - origin.y) <= 4) {
+        return;
+      }
+      setDraggedNodeIds((prev) => {
+        if (prev.has(node.id)) return prev;
+        const next = new Set(prev);
+        next.add(node.id);
+        return next;
+      });
+    },
+    [positions],
+  );
 
   const handleExport = useCallback(
     (format: "jsonld" | "ttl") => {
@@ -542,7 +555,10 @@ function ProvenanceGraphCanvas({
           edges={flowEdges}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
-          onNodeDragStart={handleNodeDragStart}
+          onNodeDrag={handleNodeDrag}
+          nodeDragThreshold={8}
+          elevateEdgesOnSelect={false}
+          elevateNodesOnSelect={false}
           nodesConnectable={false}
           nodeTypes={PROV_NODE_TYPES}
           edgeTypes={PROV_EDGE_TYPES}

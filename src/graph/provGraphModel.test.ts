@@ -3,7 +3,7 @@ import { buildDefaultGovernanceRules } from "../../convex/lib/defaultRules";
 import { PROV_RELATION_TYPES } from "../../convex/lib/provTypes";
 import { buildPyLedgerShowcaseSeed } from "../../convex/lib/pyledgerSeed";
 import { evaluateGovernanceRules } from "../../convex/lib/ruleEngine";
-import { computeElkLayout, computeElkPositions } from "./elkLayout";
+import { computeElkLayout, computeElkPositions, getNodeDimensions } from "./elkLayout";
 import { PROV_RELATION_COLORS } from "./provColors";
 import { buildRoundedOrthogonalPath } from "./ProvEdge";
 import {
@@ -308,6 +308,60 @@ describe("Chronological ELK Routing & Unified Colors (REQ-014)", () => {
     expect(built.path).toContain("L 340 140");
     expect(built.labelX).toBe(220);
     expect(built.labelY).toBe(200);
+  });
+
+  it("keeps All Releases ELK edge routes free of non-endpoint node overlaps (Issue #57)", async () => {
+    const projected = projectProvGraph(seed, evalResult.findings, {
+      preset: "all",
+      focusNodeId: null,
+      focusMode: "all",
+    });
+    const { positions, edgeRoutes } = await computeElkLayout(projected.nodes, projected.edges);
+    const boxes = projected.nodes.map((node) => {
+      const pos = positions.get(node.nodeId)!;
+      const dims = getNodeDimensions(node);
+      return {
+        id: node.nodeId,
+        x1: pos.x,
+        y1: pos.y,
+        x2: pos.x + dims.width,
+        y2: pos.y + dims.height,
+      };
+    });
+
+    const overlaps: string[] = [];
+    for (const edge of projected.edges) {
+      const pts = edgeRoutes.get(edge.edgeId) ?? [];
+      for (const box of boxes) {
+        if (box.id === edge.subjectId || box.id === edge.objectId) continue;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          const minX = Math.min(a.x, b.x);
+          const maxX = Math.max(a.x, b.x);
+          const minY = Math.min(a.y, b.y);
+          const maxY = Math.max(a.y, b.y);
+          const misses =
+            maxX <= box.x1 + 2 || minX >= box.x2 - 2 || maxY <= box.y1 + 2 || minY >= box.y2 - 2;
+          if (!misses) {
+            overlaps.push(`${edge.relationType} ${edge.subjectId}->${edge.objectId} hits ${box.id}`);
+            break;
+          }
+        }
+      }
+    }
+
+    expect(overlaps).toEqual([]);
+
+    const commitToReq = projected.edges.find(
+      (e) =>
+        e.subjectId === "activity:commit:c3c4d52" && e.objectId === "entity:req:REQ-001",
+    );
+    expect(commitToReq).toBeDefined();
+    const issue3Box = boxes.find((b) => b.id === "entity:issue:3")!;
+    const route = edgeRoutes.get(commitToReq!.edgeId)!;
+    expect(route.length).toBeGreaterThanOrEqual(4);
+    expect(route.some((pt) => pt.y < issue3Box.y1)).toBe(true);
   });
 });
 

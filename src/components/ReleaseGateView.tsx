@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { GovernanceEvaluationResult } from "../../convex/lib/ruleEngine";
 import type { GraphFocusMode } from "../graph/provGraphModel";
 import { buildStaticShowcaseEvaluation } from "../lib/showcaseData";
+import { ReleaseCombobox, type ReleaseComboboxOption } from "./ReleaseCombobox";
 
 export interface ReleaseGateViewProps {
   convexConfigured: boolean;
@@ -72,6 +73,41 @@ function ReleaseGateContent({
 }) {
   const [selectedRelease, setSelectedRelease] = useState<string>("all");
 
+  const releaseOptions = useMemo<ReleaseComboboxOption[]>(
+    () => [
+      {
+        value: "all",
+        label: "All Releases",
+        badge: `${evaluation.findings.length} findings`,
+        badgeTone: evaluation.findings.length === 0 ? "pass" : "fail",
+        meta: `${evaluation.releaseSummaries.length} releases`,
+      },
+      ...evaluation.releaseSummaries.map((rel) => ({
+        value: rel.version,
+        label: rel.version,
+        badge: rel.status === "pass" ? "GATE PASS" : `FAIL · ${rel.findingCount}`,
+        badgeTone: rel.status === "pass" ? ("pass" as const) : ("fail" as const),
+        meta: rel.status === "pass" ? "All checks passed" : `${rel.findingCount} finding(s)`,
+      })),
+    ],
+    [evaluation.findings.length, evaluation.releaseSummaries],
+  );
+
+  const selectedSummary = useMemo(
+    () => evaluation.releaseSummaries.find((rel) => rel.version === selectedRelease) ?? null,
+    [evaluation.releaseSummaries, selectedRelease],
+  );
+
+  const passingCount = useMemo(
+    () => evaluation.releaseSummaries.filter((rel) => rel.status === "pass").length,
+    [evaluation.releaseSummaries],
+  );
+  const failingCount = evaluation.releaseSummaries.length - passingCount;
+  const activeRuleCount = useMemo(
+    () => evaluation.ruleSummaries.filter((rule) => rule.status === "active").length,
+    [evaluation.ruleSummaries],
+  );
+
   const visibleFindings = useMemo(
     () =>
       selectedRelease === "all"
@@ -94,70 +130,60 @@ function ReleaseGateContent({
         {showAdminActions && <AdminReseedButton />}
       </div>
 
-      {/* Per-release gate readiness cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <button
-          type="button"
-          aria-pressed={selectedRelease === "all"}
-          onClick={() => setSelectedRelease("all")}
-          className={`text-left rounded-[8px] p-4 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-            selectedRelease === "all"
-              ? "border-2 border-primary bg-surface-card"
-              : "border border-outline bg-surface-card hover:bg-surface-low"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-label font-mono text-ink-muted">ALL RELEASES</span>
-            <span className="text-label px-2.5 py-0.5 rounded-full font-medium font-mono tabular-nums border border-outline-subtle bg-surface-container text-ink">
+      {/* Scalable release combobox & active gate status summary */}
+      <section
+        aria-label="Release filter and gate summary"
+        className="rounded-[8px] border border-outline-subtle bg-surface-card p-4 flex flex-wrap items-center justify-between gap-4"
+      >
+        <ReleaseCombobox
+          label="Release"
+          options={releaseOptions}
+          value={selectedRelease}
+          onChange={setSelectedRelease}
+        />
+
+        {selectedSummary ? (
+          <div className="flex flex-wrap items-center gap-3 text-label">
+            <span className="text-body font-mono font-semibold text-prov-entity tabular-nums">
+              {selectedSummary.version}
+            </span>
+            <span
+              className={`px-2.5 py-0.5 rounded-full font-medium border tabular-nums ${
+                selectedSummary.status === "pass"
+                  ? "border-status-pass/40 bg-status-pass-surface text-status-pass"
+                  : "border-finding-high/40 bg-finding-high-surface text-finding-high"
+              }`}
+            >
+              {selectedSummary.status === "pass"
+                ? "GATE PASS"
+                : `FAIL · ${selectedSummary.findingCount}`}
+            </span>
+            <span className="text-ink-muted tabular-nums">
+              {selectedSummary.status === "pass"
+                ? "All active governance checks satisfied."
+                : `${selectedSummary.findingCount} active governance finding(s).`}
+            </span>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 text-label tabular-nums">
+            <span className="font-semibold text-ink">
+              {evaluation.releaseSummaries.length} Releases Audited
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full font-medium border border-status-pass/40 bg-status-pass-surface text-status-pass">
+              {passingCount} passing
+            </span>
+            {failingCount > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full font-medium border border-finding-high/40 bg-finding-high-surface text-finding-high">
+                {failingCount} failing
+              </span>
+            )}
+            <span className="text-ink-muted">{activeRuleCount} active rules</span>
+            <span className="px-2.5 py-0.5 rounded-full font-medium font-mono border border-outline-subtle bg-surface-container text-ink">
               {evaluation.findings.length} findings
             </span>
           </div>
-          <div className="text-body font-semibold text-ink mt-2 tabular-nums">
-            {evaluation.releaseSummaries.length} Releases Audited
-          </div>
-          <div className="text-label text-ink-muted mt-0.5 tabular-nums">
-            {evaluation.ruleSummaries.filter((r) => r.status === "active").length} active rules
-          </div>
-        </button>
-
-        {evaluation.releaseSummaries.map((rel) => {
-          const isSelected = selectedRelease === rel.version;
-          const isPass = rel.status === "pass";
-          return (
-            <button
-              key={rel.version}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => setSelectedRelease(rel.version)}
-              className={`text-left rounded-[8px] p-4 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                isSelected
-                  ? "border-2 border-primary bg-surface-card"
-                  : "border border-outline bg-surface-card hover:bg-surface-low"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-body font-mono font-semibold text-prov-entity tabular-nums">
-                  {rel.version}
-                </span>
-                <span
-                  className={`text-label px-2.5 py-0.5 rounded-full font-medium border tabular-nums ${
-                    isPass
-                      ? "border-status-pass/40 bg-status-pass-surface text-status-pass"
-                      : "border-finding-high/40 bg-finding-high-surface text-finding-high"
-                  }`}
-                >
-                  {isPass ? "GATE PASS" : `FAIL · ${rel.findingCount}`}
-                </span>
-              </div>
-              <div className="text-label text-ink-muted mt-2 tabular-nums">
-                {isPass
-                  ? "All active governance checks satisfied."
-                  : `${rel.findingCount} active governance finding(s).`}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+        )}
+      </section>
 
       {/* Findings list */}
       <div className="rounded-[8px] border border-outline-subtle bg-surface-card overflow-hidden">

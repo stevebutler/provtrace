@@ -26,7 +26,7 @@ test:
       step_description: "Verify the heading 'Release Gate & Findings' is visible."
 
     - type: instructions
-      step_description: "Click the 'v1.0.1' release card marked FAIL to filter Active Findings."
+      step_description: "Click the 'Release' combobox and select 'v1.0.1' (marked FAIL · 4) to filter Active Findings."
 
     - type: validation
       step_description: "Verify the Active Findings table shows a GOV-004 finding for 'entity:pr:11' (PR #11)."

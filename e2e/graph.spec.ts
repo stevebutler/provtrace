@@ -287,4 +287,149 @@ test.describe("Provenance Graph view", () => {
       "true",
     );
   });
+
+  test("keeps edge labels on top and preserves obstacle-avoiding routes after repeated node clicks (#57)", async ({
+    page,
+  }) => {
+    await page.goto("./#/graph");
+    await page
+      .getByRole("group", { name: "Release filter" })
+      .getByRole("button", { name: "All Releases" })
+      .click();
+
+    const commitNode = page.locator('.react-flow__node[data-id="activity:commit:c3c4d52"]');
+    const issue3Node = page.locator('.react-flow__node[data-id="entity:issue:3"]');
+    const viewport = page.locator(".react-flow__viewport");
+    await expect(commitNode).toBeVisible();
+    await expect(issue3Node).toBeVisible();
+
+    const getScale = async () => {
+      const transform = await viewport.evaluate((el) => getComputedStyle(el).transform);
+      const matrix = transform.match(/matrix\(([^,]+),/);
+      return matrix ? Number.parseFloat(matrix[1]) : 1;
+    };
+    await expect
+      .poll(async () => {
+        const first = await getScale();
+        await page.waitForTimeout(150);
+        const second = await getScale();
+        return Math.abs(second - first) < 0.002;
+      })
+      .toBe(true);
+
+    // First click selects c3c4d52.
+    await commitNode.click();
+    await expect(page.getByRole("complementary", { name: "Node inspector" })).toBeVisible();
+
+    // Second click includes subtle pointer jitter to guard against accidental micro-drags.
+    const commitBox = await commitNode.boundingBox();
+    expect(commitBox).not.toBeNull();
+    const cx = commitBox!.x + commitBox!.width / 2;
+    const cy = commitBox!.y + commitBox!.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 3, cy + 2);
+    await page.mouse.up();
+
+    // Edge SVGs must never jump to React Flow's elevated zIndex: 1000.
+    const edgeSvgZIndices = await page
+      .locator(".react-flow__edges svg")
+      .evaluateAll((els) => els.map((el) => Number.parseInt(getComputedStyle(el).zIndex || "0", 10) || 0));
+    expect(edgeSvgZIndices.length).toBeGreaterThan(0);
+    for (const z of edgeSvgZIndices) {
+      expect(z).toBeLessThanOrEqual(2);
+    }
+
+    // Highlighted edge labels stay above edges and nodes and win hit-testing at their centers.
+    const labelButtons = page.locator(".react-flow__edgelabel-renderer button");
+    await expect(labelButtons.filter({ hasText: "wasAssociatedWith" }).first()).toBeVisible();
+    await expect(labelButtons.filter({ hasText: "hadMember" }).first()).toBeVisible();
+    await expect(labelButtons.filter({ hasText: "used" }).first()).toBeVisible();
+
+    const hitChecks = await labelButtons.evaluateAll((els) =>
+      els.map((el) => {
+        const rect = el.getBoundingClientRect();
+        const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return {
+          text: el.textContent?.trim() ?? "",
+          zIndex: Number.parseInt(getComputedStyle(el).zIndex || "0", 10) || 0,
+          hitSelf: top ? el === top || el.contains(top) : false,
+        };
+      }),
+    );
+    const highlightedTexts = ["wasAssociatedWith", "hadMember", "used"];
+    for (const labelText of highlightedTexts) {
+      const matches = hitChecks.filter((c) => c.text === labelText);
+      expect(matches.length).toBeGreaterThan(0);
+      for (const m of matches) {
+        expect(m.zIndex).toBeGreaterThanOrEqual(20);
+        expect(m.hitSelf).toBe(true);
+      }
+    }
+
+    // No `used` edge label should overlap Issue #3's bounding box (route stayed on ELK path).
+    const issue3Box = await issue3Node.boundingBox();
+    expect(issue3Box).not.toBeNull();
+    const usedLabels = labelButtons.filter({ hasText: /^used$/ });
+    const usedCount = await usedLabels.count();
+    expect(usedCount).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < usedCount; i++) {
+      const b = await usedLabels.nth(i).boundingBox();
+      if (!b) continue;
+      const overlapsIssue3 = !(
+        b.x + b.width <= issue3Box!.x ||
+        b.x >= issue3Box!.x + issue3Box!.width ||
+        b.y + b.height <= issue3Box!.y ||
+        b.y >= issue3Box!.y + issue3Box!.height
+      );
+      expect(overlapsIssue3).toBe(false);
+    }
+
+    // Selecting an edge label directly keeps its SVG at <= 2 and label at 30.
+    const firstUsed = usedLabels.first();
+    await firstUsed.click();
+    await expect(page.getByRole("complementary", { name: "Edge inspector" })).toBeVisible();
+    const selectedZIndices = await page
+      .locator(".react-flow__edges svg")
+      .evaluateAll((els) => els.map((el) => Number.parseInt(getComputedStyle(el).zIndex || "0", 10) || 0));
+    for (const z of selectedZIndices) {
+      expect(z).toBeLessThanOrEqual(2);
+    }
+    const selectedLabelZ = await firstUsed.evaluate(
+      (el) => Number.parseInt(getComputedStyle(el).zIndex || "0", 10) || 0,
+    );
+    expect(selectedLabelZ).toBe(30);
+
+    // Real drag (> 8px screen distance) still moves the node, persists after blur, and updates the edge path.
+    const reqEdgePath = page
+      .locator('.react-flow__edge[aria-label*="activity:commit:c3c4d52"][aria-label*="entity:req:REQ-001"] path.react-flow__edge-path')
+      .first();
+    const pathBeforeDrag = await reqEdgePath.getAttribute("d");
+    expect(pathBeforeDrag).toBeTruthy();
+
+    const beforeDragBox = await commitNode.boundingBox();
+    expect(beforeDragBox).not.toBeNull();
+    const dragStartX = beforeDragBox!.x + beforeDragBox!.width / 2;
+    const dragStartY = beforeDragBox!.y + beforeDragBox!.height / 2;
+    await page.mouse.move(dragStartX, dragStartY);
+    await page.mouse.down();
+    await page.mouse.move(dragStartX + 40, dragStartY - 30, { steps: 6 });
+    await page.mouse.up();
+
+    const afterDragBox = await commitNode.boundingBox();
+    expect(afterDragBox).not.toBeNull();
+    expect(Math.hypot(afterDragBox!.x - beforeDragBox!.x, afterDragBox!.y - beforeDragBox!.y)).toBeGreaterThan(20);
+
+    // Clicking empty pane preserves the dragged position and switches the edge to smooth-step routing.
+    await page.locator(".react-flow__pane").click({ position: { x: 40, y: 40 } });
+    await expect(page.getByRole("complementary", { name: "Inspector empty state" })).toBeVisible();
+    const afterBlurBox = await commitNode.boundingBox();
+    expect(afterBlurBox).not.toBeNull();
+    expect(Math.abs(afterBlurBox!.x - afterDragBox!.x)).toBeLessThan(2);
+    expect(Math.abs(afterBlurBox!.y - afterDragBox!.y)).toBeLessThan(2);
+
+    const pathAfterDrag = await reqEdgePath.getAttribute("d");
+    expect(pathAfterDrag).toBeTruthy();
+    expect(pathAfterDrag).not.toBe(pathBeforeDrag);
+  });
 });

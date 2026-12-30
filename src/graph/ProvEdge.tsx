@@ -133,7 +133,7 @@ export function ProvEdge({
   const active = isSelected || hovered || isHighlighted;
   const isDelegation = prov.relationType === "actedOnBehalfOf";
   const showLabel = active || ((isDelegation || showLabelByDefault) && !isDimmed);
-  const labelZIndex = isSelected ? 20 : hovered ? 15 : isHighlighted ? 10 : 1;
+  const labelZIndex = isSelected ? 30 : hovered ? 25 : isHighlighted ? 20 : 10;
 
   return (
     <>

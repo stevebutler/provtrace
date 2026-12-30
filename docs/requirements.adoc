@@ -1,6 +1,6 @@
 = ProvTrace Product Requirements Specification
 Stephen Butler
-v0.4.2, 2026-12-30
+v0.4.3, 2026-12-30
 :toc:
 :toclevels: 2
 
@@ -133,6 +133,7 @@ The application MUST ship a crisp SVG browser tab favicon and matching header br
 The **Provenance Graph** tab (`#/graph`) MUST lay out nodes in chronological left-to-right order—keeping `wasInvalidatedBy` forward in time so review/merge activities (e.g., `PullRequestReview`) sit to the right of the `PullRequest` they close while preserving semantic W3C PROV relation directions.
 Connecting edges MUST use obstacle-avoiding right-angle (orthogonal) routing that renders ELK's computed waypoints with rounded corners so connectors and readable edge labels travel cleanly around intermediate nodes (falling back to smooth-step orthogonal routing from live node handles when a user drags a node manually).
 Edge labels MUST remain legible on the light dot-grid canvas (showing labels persistently where space permits or on selection/hover/highlight and `actedOnBehalfOf` delegations).
+Edge labels MUST remain stacked above edge strokes and nodes across repeated selections, and minor pointer jitter during clicks MUST preserve ELK's obstacle-avoiding routes.
 A single unified semantic color mapping MUST be shared 1:1 across graph edges, edge labels, legend chips, and **Inspector** relation pills for all W3C PROV node classes (`Entity`, `Activity`, `Agent`) and all 10 `REQ-001` relation types (`used`, `wasGeneratedBy`, `wasDerivedFrom`, `wasRevisionOf`, `wasInvalidatedBy`, `wasAssociatedWith`, `wasAttributedTo`, `wasInformedBy`, `actedOnBehalfOf`, `hadMember`).
 The layout MUST place a concise newcomer orientation strip, W3C PROV legend, and release/findings controls above a full-width light dot-grid canvas with high-contrast bottom-left zoom/fit controls, and position the selected node or edge **Inspector** horizontally underneath the canvas.
 Mouse-wheel and trackpad scrolling over the graph canvas MUST scroll the page naturally rather than zooming; zooming remains available via the bottom-left controls, pinch gestures, and wheel scrolling over the minimap, clamped to readable zoom bounds (`0.35`–`1.1`).
